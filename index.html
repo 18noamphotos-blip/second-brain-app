@@ -90,7 +90,7 @@
       </button>
 
       <!-- Status Log -->
-      <div id="statusBox" class="hidden text-xs rounded-xl p-3 border"></div>
+      <div id="statusBox" class="hidden text-xs rounded-xl p-3 border break-words whitespace-pre-wrap max-h-64 overflow-y-auto"></div>
     </section>
 
     <!-- Preview & Edit Card (Shown after AI analysis) -->
@@ -155,15 +155,26 @@
       <div class="space-y-3 text-sm">
         <div>
           <label class="block text-slate-300 mb-1">Gemini API Key</label>
-          <input id="cfgGeminiKey" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+          <input id="cfgGeminiKey" type="password" dir="ltr" placeholder="AIzaSy..." onchange="fetchAvailableGeminiModels(true)"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
         </div>
 
         <div>
-          <label class="block text-slate-300 mb-1">מודל Gemini</label>
-          <select id="cfgGeminiModel" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (מומלץ ומהיר)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (ניתוח מעמיק)</option>
-          </select>
+          <div class="flex items-center justify-between mb-1">
+            <label for="cfgGeminiModel" class="text-slate-300">מודל Gemini</label>
+            <button id="refreshModelsBtn" type="button" onclick="fetchAvailableGeminiModels(false)"
+              class="text-xs text-indigo-400 hover:text-indigo-300 disabled:opacity-50 transition">
+              🔄 טען מודלים מה-API
+            </button>
+          </div>
+          <input id="cfgGeminiModel" type="text" list="geminiModelsList" dir="ltr" placeholder="gemini-3.0-flash"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs focus:outline-none focus:border-indigo-500" />
+          <datalist id="geminiModelsList">
+            <option value="gemini-3.0-flash"></option>
+            <option value="gemini-3.0-pro"></option>
+            <option value="gemini-2.5-pro"></option>
+          </datalist>
+          <p id="modelsLoadStatus" class="hidden text-[11px] text-slate-400 mt-1 break-words"></p>
         </div>
 
         <div>
@@ -190,6 +201,9 @@
   </div>
 
   <script>
+    // --- Constants ---
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.0-flash';
+
     // --- State ---
     let selectedImage = null; // { base64, mimeType, ext }
     let recordedAudio = null; // { base64, mimeType }
@@ -230,9 +244,14 @@
 
     // --- Config Helpers ---
     function getConfig() {
+      let geminiModel = (localStorage.getItem('sb_gemini_model') || '').trim();
+      if (geminiModel === 'gemini-2.5-flash') {
+        geminiModel = DEFAULT_GEMINI_MODEL;
+        localStorage.setItem('sb_gemini_model', geminiModel);
+      }
       return {
         geminiKey: localStorage.getItem('sb_gemini_key') || '',
-        geminiModel: localStorage.getItem('sb_gemini_model') || 'gemini-2.5-flash',
+        geminiModel: geminiModel || DEFAULT_GEMINI_MODEL,
         ghToken: localStorage.getItem('sb_gh_token') || '',
         ghRepo: localStorage.getItem('sb_gh_repo') || '',
         ghBranch: localStorage.getItem('sb_gh_branch') || 'main'
@@ -246,16 +265,83 @@
       document.getElementById('cfgGhToken').value = cfg.ghToken;
       document.getElementById('cfgGhRepo').value = cfg.ghRepo;
       document.getElementById('cfgGhBranch').value = cfg.ghBranch;
+      document.getElementById('modelsLoadStatus').classList.add('hidden');
       document.getElementById('settingsModal').classList.remove('hidden');
+      if (cfg.geminiKey) {
+        fetchAvailableGeminiModels(true);
+      }
     }
 
     function closeSettings() {
       document.getElementById('settingsModal').classList.add('hidden');
     }
 
+    async function fetchAvailableGeminiModels(silent = false) {
+      const apiKey = (document.getElementById('cfgGeminiKey').value || getConfig().geminiKey).trim();
+      const statusEl = document.getElementById('modelsLoadStatus');
+      const btn = document.getElementById('refreshModelsBtn');
+
+      if (!apiKey) {
+        if (!silent) {
+          statusEl.textContent = 'הזן תחילה Gemini API Key כדי לטעון את רשימת המודלים.';
+          statusEl.className = 'text-[11px] text-amber-400 mt-1 break-words';
+        }
+        return;
+      }
+
+      if (btn) btn.disabled = true;
+      statusEl.textContent = 'טוען מודלים זמינים מ-Gemini API...';
+      statusEl.className = 'text-[11px] text-slate-400 mt-1 break-words';
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100`);
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`(${res.status}) ${errText}`);
+        }
+        const data = await res.json();
+        const models = (data.models || [])
+          .filter(m => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => ({
+            id: (m.name || '').replace(/^models\//, ''),
+            displayName: m.displayName || ''
+          }))
+          .filter(m => m.id);
+
+        const datalist = document.getElementById('geminiModelsList');
+        const seen = new Set();
+        datalist.innerHTML = '';
+
+        const addOption = (id, label = '') => {
+          if (!id || seen.has(id)) return;
+          seen.add(id);
+          const opt = document.createElement('option');
+          opt.value = id;
+          if (label && label !== id) opt.label = label;
+          datalist.appendChild(opt);
+        };
+
+        models.forEach(m => addOption(m.id, m.displayName));
+        addOption(DEFAULT_GEMINI_MODEL);
+
+        statusEl.textContent = `✓ נטענו ${models.length} מודלים זמינים מה-API (ניתן לבחור מהרשימה או להקליד ידנית).`;
+        statusEl.className = 'text-[11px] text-emerald-400 mt-1 break-words';
+      } catch (err) {
+        if (!silent) {
+          statusEl.textContent = `שגיאה בטעינת מודלים: ${err.message}`;
+          statusEl.className = 'text-[11px] text-red-400 mt-1 break-words';
+        } else {
+          statusEl.classList.add('hidden');
+        }
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
+
     async function saveSettings() {
+      const modelVal = document.getElementById('cfgGeminiModel').value.trim().replace(/^models\//, '') || DEFAULT_GEMINI_MODEL;
       localStorage.setItem('sb_gemini_key', document.getElementById('cfgGeminiKey').value.trim());
-      localStorage.setItem('sb_gemini_model', document.getElementById('cfgGeminiModel').value);
+      localStorage.setItem('sb_gemini_model', modelVal);
       localStorage.setItem('sb_gh_token', document.getElementById('cfgGhToken').value.trim());
       localStorage.setItem('sb_gh_repo', document.getElementById('cfgGhRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''));
       localStorage.setItem('sb_gh_branch', document.getElementById('cfgGhBranch').value.trim() || 'main');
@@ -558,7 +644,7 @@
 
         if (!gemRes.ok) {
           const errText = await gemRes.text();
-          throw new Error(`שגיאת Gemini (${gemRes.status}): ${errText.slice(0, 180)}`);
+          throw new Error(`שגיאת Gemini (${gemRes.status}): ${errText}`);
         }
 
         const gemData = await gemRes.json();
