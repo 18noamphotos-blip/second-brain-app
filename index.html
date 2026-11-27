@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>המוח השני — שומר הידע ל-GitHub</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    .pulse-ring { animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    @keyframes pulse-ring {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold shadow-lg shadow-indigo-500/20">🧠</div>
+      <div>
+        <h1 class="font-bold text-base leading-tight">המוח השני</h1>
+        <p id="repoStatusBadge" class="text-xs text-slate-400">לא מחובר למאגר</p>
+      </div>
+    </div>
+    <button onclick="openSettings()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200 border border-slate-700 transition">
+      ⚙️ הגדרות
+    </button>
+  </header>
+
+  <!-- Public Repo Security Warning Banner -->
+  <div id="publicRepoAlert" class="hidden bg-red-950/90 border-b border-red-500/50 px-4 py-3 text-center">
+    <div class="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-red-200">
+      <span>🚨 <strong>אזהרת אבטחה:</strong> המאגר שהוגדר הוא <strong>ציבורי (Public)</strong>! השמירה נחסמה כדי למנוע חשיפת מידע אישי.</span>
+      <button onclick="verifyRepoPrivacy()" class="shrink-0 px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition">
+        בדוק שוב
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 w-full max-w-2xl mx-auto p-4 space-y-5">
+
+    <!-- Input Card -->
+    <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="userInput" class="text-sm font-medium text-slate-300">לינק, רעיון או הסבר לפתרון בעיה</label>
+          <span id="urlBadge" class="hidden text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">🔗 זוהה לינק לקריאה</span>
+        </div>
+        <textarea id="userInput" rows="5" placeholder="הדבק כאן קישור, כתוב הערה, או הדבק צילום מסך (Ctrl+V)..."
+          class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+      </div>
+
+      <!-- Media Controls -->
+      <div class="flex flex-wrap gap-2.5">
+        <!-- Image Upload -->
+        <label class="flex-1 min-w-[140px] cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition">
+          <span>🖼️ צילום מסך / תמונה</span>
+          <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
+        </label>
+
+        <!-- Voice Record -->
+        <button id="recordBtn" type="button" onclick="toggleRecording()"
+          class="flex-1 min-w-[140px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition">
+          <span id="recordIcon">🎙️</span>
+          <span id="recordText">הקלטת הודעה</span>
+        </button>
+      </div>
+
+      <!-- Image Preview -->
+      <div id="imagePreviewBox" class="hidden relative bg-slate-950 border border-slate-800 rounded-xl p-2">
+        <img id="imagePreview" class="max-h-56 mx-auto rounded-lg object-contain" alt="תצוגה מקדימה" />
+        <button onclick="clearImage()" class="absolute top-3 left-3 bg-slate-900/90 hover:bg-red-600 text-white text-xs px-2.5 py-1 rounded-lg border border-slate-700 transition">✕ הסר</button>
+      </div>
+
+      <!-- Audio Preview -->
+      <div id="audioPreviewBox" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+        <audio id="audioPreview" controls class="w-full h-9"></audio>
+        <button onclick="clearAudio()" class="shrink-0 bg-slate-800 hover:bg-red-600 text-white text-xs px-2.5 py-1.5 rounded-lg transition">✕</button>
+      </div>
+
+      <!-- Analyze Button -->
+      <button id="analyzeBtn" onclick="analyzeContent()"
+        class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-white shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+        <span>✨ נתח, סכם ומיין עם Gemini</span>
+      </button>
+
+      <!-- Status Log -->
+      <div id="statusBox" class="hidden text-xs rounded-xl p-3 border"></div>
+    </section>
+
+    <!-- Preview & Edit Card (Shown after AI analysis) -->
+    <section id="resultSection" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h2 class="font-bold text-base">תצוגה מקדימה לפני שמירה</h2>
+        <span id="folderTypeBadge" class="text-xs px-2.5 py-1 rounded-full font-medium"></span>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">תיקייה ב-GitHub (באנגלית)</label>
+          <input id="resFolder" type="text" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-indigo-300 font-mono focus:outline-none focus:border-indigo-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">שם הקובץ (.md)</label>
+          <input id="resFilename" type="text" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 font-mono focus:outline-none focus:border-indigo-500" />
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs text-slate-400 mb-1">תוכן ה-Markdown (ניתן לעריכה)</label>
+        <textarea id="resMarkdown" rows="12" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 font-mono leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+      </div>
+
+      <div class="flex gap-2.5">
+        <button id="saveBtn" onclick="saveToGitHub()"
+          class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-semibold text-white shadow-lg shadow-emerald-600/20 transition">
+          🔒 שמור במאגר הפרטי ב-GitHub
+        </button>
+        <button onclick="resetAll()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">
+          נקה
+        </button>
+      </div>
+    </section>
+
+    <!-- Success Card -->
+    <section id="successBox" class="hidden bg-emerald-950/50 border border-emerald-500/40 rounded-2xl p-4 flex items-center justify-between gap-3">
+      <div>
+        <p class="font-bold text-emerald-400 text-sm">נשמר בהצלחה במאגר הפרטי!</p>
+        <p id="savedPathText" class="text-xs text-slate-300 font-mono mt-0.5" dir="ltr"></p>
+      </div>
+      <a id="savedGithubLink" href="#" target="_blank" class="shrink-0 px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
+        פתח ב-GitHub ↗
+      </a>
+    </section>
+
+  </main>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">הגדרות חיבור (נשמר רק במכשיר)</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      </div>
+
+      <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-200 leading-relaxed">
+        🔒 <strong>הגנת פרטיות מובנית:</strong> האפליקציה מוודאת אוטומטית שמאגר היעד מוגדר כ-<strong>Private</strong> וחוסמת שמירה אם המאגר ציבורי.
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-slate-300 mb-1">Gemini API Key</label>
+          <input id="cfgGeminiKey" type="password" dir="ltr" placeholder="AIzaSy..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-slate-300 mb-1">מודל Gemini</label>
+          <select id="cfgGeminiModel" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs">
+            <option value="gemini-2.5-flash">gemini-2.5-flash (מומלץ ומהיר)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (ניתוח מעמיק)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-slate-300 mb-1">GitHub Fine-Grained Token (PAT)</label>
+          <input id="cfgGhToken" type="password" dir="ltr" placeholder="github_pat_..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-slate-300 mb-1">מאגר היעד הפרטי (owner/repo)</label>
+          <input id="cfgGhRepo" type="text" dir="ltr" placeholder="username/my-second-brain" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+
+        <div>
+          <label class="block text-slate-300 mb-1">ענף (Branch)</label>
+          <input id="cfgGhBranch" type="text" dir="ltr" value="main" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+        </div>
+      </div>
+
+      <div class="pt-2 flex gap-2">
+        <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-white text-sm transition">שמור ובדוק פרטיות</button>
+        <button onclick="closeSettings()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // --- State ---
+    let selectedImage = null; // { base64, mimeType, ext }
+    let recordedAudio = null; // { base64, mimeType }
+    let mediaRecorder = null;
+    let audioChunks = [];
+    let recordTimer = null;
+    let recordSeconds = 0;
+    let isRepoVerifiedPrivate = false;
+
+    // --- Init ---
+    window.addEventListener('DOMContentLoaded', () => {
+      const cfg = getConfig();
+      if (!cfg.geminiKey || !cfg.ghToken || !cfg.ghRepo) {
+        updateHeaderStatus('missing');
+        openSettings();
+      } else {
+        verifyRepoPrivacy();
+      }
+    });
+
+    // Detect URL while typing
+    document.getElementById('userInput').addEventListener('input', (e) => {
+      const hasUrl = /https?:\/\/[^\s]+/i.test(e.target.value);
+      document.getElementById('urlBadge').classList.toggle('hidden', !hasUrl);
+    });
+
+    // Global Paste Listener for Screenshots (Ctrl+V)
+    window.addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) loadImageFile(file);
+        }
+      }
+    });
+
+    // --- Config Helpers ---
+    function getConfig() {
+      return {
+        geminiKey: localStorage.getItem('sb_gemini_key') || '',
+        geminiModel: localStorage.getItem('sb_gemini_model') || 'gemini-2.5-flash',
+        ghToken: localStorage.getItem('sb_gh_token') || '',
+        ghRepo: localStorage.getItem('sb_gh_repo') || '',
+        ghBranch: localStorage.getItem('sb_gh_branch') || 'main'
+      };
+    }
+
+    function openSettings() {
+      const cfg = getConfig();
+      document.getElementById('cfgGeminiKey').value = cfg.geminiKey;
+      document.getElementById('cfgGeminiModel').value = cfg.geminiModel;
+      document.getElementById('cfgGhToken').value = cfg.ghToken;
+      document.getElementById('cfgGhRepo').value = cfg.ghRepo;
+      document.getElementById('cfgGhBranch').value = cfg.ghBranch;
+      document.getElementById('settingsModal').classList.remove('hidden');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.add('hidden');
+    }
+
+    async function saveSettings() {
+      localStorage.setItem('sb_gemini_key', document.getElementById('cfgGeminiKey').value.trim());
+      localStorage.setItem('sb_gemini_model', document.getElementById('cfgGeminiModel').value);
+      localStorage.setItem('sb_gh_token', document.getElementById('cfgGhToken').value.trim());
+      localStorage.setItem('sb_gh_repo', document.getElementById('cfgGhRepo').value.trim().replace(/^https?:\/\/github\.com\//, '').replace(/\/$/, ''));
+      localStorage.setItem('sb_gh_branch', document.getElementById('cfgGhBranch').value.trim() || 'main');
+      closeSettings();
+      await verifyRepoPrivacy();
+    }
+
+    function updateHeaderStatus(state, repoName = '') {
+      const badge = document.getElementById('repoStatusBadge');
+      const alertBanner = document.getElementById('publicRepoAlert');
+      alertBanner.classList.add('hidden');
+
+      if (state === 'checking') {
+        badge.textContent = 'בודק שהמאגר פרטי...';
+        badge.className = 'text-xs text-slate-400';
+      } else if (state === 'private') {
+        badge.textContent = `🔒 פרטי ומאובטח: ${repoName}`;
+        badge.className = 'text-xs text-emerald-400';
+      } else if (state === 'public') {
+        badge.textContent = `🚨 מאגר ציבורי (חסום לשמירה): ${repoName}`;
+        badge.className = 'text-xs text-red-400 font-semibold';
+        alertBanner.classList.remove('hidden');
+      } else if (state === 'error') {
+        badge.textContent = '⚠️ שגיאת גישה למאגר (בדוק טוקן/שם)';
+        badge.className = 'text-xs text-amber-400';
+      } else {
+        badge.textContent = 'נדרשת הגדרת מפתחות';
+        badge.className = 'text-xs text-amber-400';
+      }
+    }
+
+    // --- Privacy Check: Ensure GitHub Repo is Private ---
+    async function verifyRepoPrivacy() {
+      const cfg = getConfig();
+      if (!cfg.ghToken || !cfg.ghRepo) {
+        isRepoVerifiedPrivate = false;
+        updateHeaderStatus('missing');
+        return false;
+      }
+
+      updateHeaderStatus('checking');
+      try {
+        const res = await fetch(`https://api.github.com/repos/${cfg.ghRepo}`, {
+          headers: {
+            Authorization: `Bearer ${cfg.ghToken}`,
+            Accept: 'application/vnd.github+json'
+          }
+        });
+        if (!res.ok) {
+          isRepoVerifiedPrivate = false;
+          updateHeaderStatus('error');
+          return false;
+        }
+        const repoData = await res.json();
+        if (repoData.private === true) {
+          isRepoVerifiedPrivate = true;
+          updateHeaderStatus('private', cfg.ghRepo);
+          return true;
+        } else {
+          isRepoVerifiedPrivate = false;
+          updateHeaderStatus('public', cfg.ghRepo);
+          return false;
+        }
+      } catch {
+        isRepoVerifiedPrivate = false;
+        updateHeaderStatus('error');
+        return false;
+      }
+    }
+
+    // --- Image Handling ---
+    function handleImageSelect(e) {
+      const file = e.target.files?.[0];
+      if (file) loadImageFile(file);
+    }
+
+    function loadImageFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result;
+        const base64 = dataUrl.split(',')[1];
+        const mimeType = file.type || 'image/png';
+        const ext = mimeType.split('/')[1]?.replace('jpeg', 'jpg') || 'png';
+        selectedImage = { base64, mimeType, ext };
+        document.getElementById('imagePreview').src = dataUrl;
+        document.getElementById('imagePreviewBox').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearImage() {
+      selectedImage = null;
+      document.getElementById('imageInput').value = '';
+      document.getElementById('imagePreviewBox').classList.add('hidden');
+    }
+
+    // --- Audio Recording ---
+    async function toggleRecording() {
+      const btn = document.getElementById('recordBtn');
+      const text = document.getElementById('recordText');
+      const icon = document.getElementById('recordIcon');
+
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        clearInterval(recordTimer);
+        btn.classList.remove('bg-red-600', 'border-red-500', 'pulse-ring');
+        btn.classList.add('bg-slate-800', 'border-slate-700');
+        icon.textContent = '🎙️';
+        text.textContent = 'הקלטת הודעה';
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        mediaRecorder = new MediaRecorder(stream);
+        audioChunks = [];
+        recordSeconds = 0;
+
+        mediaRecorder.ondataavailable = (e) => {
+          if (e.data.size > 0) audioChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const rawMime = mediaRecorder.mimeType || 'audio/webm';
+          const cleanMime = rawMime.split(';')[0];
+          const blob = new Blob(audioChunks, { type: cleanMime });
+          const url = URL.createObjectURL(blob);
+          document.getElementById('audioPreview').src = url;
+          document.getElementById('audioPreviewBox').classList.remove('hidden');
+
+          const reader = new FileReader();
+          reader.onload = () => {
+            recordedAudio = { base64: reader.result.split(',')[1], mimeType: cleanMime };
+          };
+          reader.readAsDataURL(blob);
+        };
+
+        mediaRecorder.start();
+        btn.classList.remove('bg-slate-800', 'border-slate-700');
+        btn.classList.add('bg-red-600', 'border-red-500', 'pulse-ring');
+        icon.textContent = '⏹️';
+        text.textContent = 'עצור (00:00)';
+
+        recordTimer = setInterval(() => {
+          recordSeconds++;
+          const m = String(Math.floor(recordSeconds / 60)).padStart(2, '0');
+          const s = String(recordSeconds % 60).padStart(2, '0');
+          text.textContent = `עצור (${m}:${s})`;
+        }, 1000);
+      } catch (err) {
+        setStatus('לא ניתן לגשת למיקרופון. ודא שהאתר פתוח ב-HTTPS ואישרת הרשאת מיקרופון.', 'error');
+      }
+    }
+
+    function clearAudio() {
+      recordedAudio = null;
+      document.getElementById('audioPreview').src = '';
+      document.getElementById('audioPreviewBox').classList.add('hidden');
+    }
+
+    // --- UI Status Helper ---
+    function setStatus(msg, type = 'info') {
+      const box = document.getElementById('statusBox');
+      box.classList.remove('hidden', 'bg-slate-800', 'border-slate-700', 'text-slate-200', 'bg-red-950/60', 'border-red-500/40', 'text-red-300');
+      if (type === 'error') {
+        box.classList.add('bg-red-950/60', 'border-red-500/40', 'text-red-300');
+      } else {
+        box.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-200');
+      }
+      box.textContent = msg;
+    }
+
+    function hideStatus() {
+      document.getElementById('statusBox').classList.add('hidden');
+    }
+
+    // --- GitHub & Jina Helpers ---
+    async function fetchExistingFolders(cfg) {
+      const res = await fetch(`https://api.github.com/repos/${cfg.ghRepo}/contents?ref=${cfg.ghBranch}`, {
+        headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' }
+      });
+      if (res.status === 404) return [];
+      if (!res.ok) throw new Error(`שגיאה בקריאת המאגר מ-GitHub (${res.status})`);
+      const items = await res.json();
+      if (!Array.isArray(items)) return [];
+      return items
+        .filter(item => item.type === 'dir' && !item.name.startsWith('.') && item.name !== 'assets')
+        .map(item => item.name);
+    }
+
+    async function fetchUrlContent(url) {
+      try {
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(`https://r.jina.ai/${url}`, {
+          headers: { Accept: 'text/plain' },
+          signal: controller.signal
+        });
+        clearTimeout(timeout);
+        if (!res.ok) return null;
+        const text = await res.text();
+        return text.slice(0, 12000);
+      } catch {
+        return null;
+      }
+    }
+
+    function utf8ToBase64(str) {
+      const bytes = new TextEncoder().encode(str);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    // --- Step 1: Analyze with Gemini ---
+    async function analyzeContent() {
+      const cfg = getConfig();
+      if (!cfg.geminiKey || !cfg.ghToken || !cfg.ghRepo) {
+        openSettings();
+        return;
+      }
+
+      const rawText = document.getElementById('userInput').value.trim();
+      if (!rawText && !selectedImage && !recordedAudio) {
+        setStatus('הזן טקסט/לינק, צרף צילום מסך או הקלט הודעה לפני הניתוח.', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('analyzeBtn');
+      btn.disabled = true;
+      document.getElementById('successBox').classList.add('hidden');
+      document.getElementById('resultSection').classList.add('hidden');
+
+      try {
+        setStatus('0/3 מוודא שהמאגר מוגדר כפרטי (Private)...');
+        const isPrivate = await verifyRepoPrivacy();
+        if (!isPrivate) {
+          throw new Error('המאגר אינו פרטי (או שלא ניתן לאמת אותו). שנה את המאגר ל-Private בהגדרות GitHub כדי להמשיך.');
+        }
+
+        setStatus('1/3 שולף את רשימת התיקיות הקיימות מ-GitHub...');
+        const folders = await fetchExistingFolders(cfg);
+
+        let extractedLinkText = '';
+        const urlMatch = rawText.match(/https?:\/\/[^\s]+/i);
+        if (urlMatch) {
+          setStatus('2/3 קורא את תוכן הקישור דרך Jina Reader...');
+          const content = await fetchUrlContent(urlMatch[0]);
+          if (content) {
+            extractedLinkText = `\n\n--- תוכן שחולץ מהקישור (${urlMatch[0]}) ---\n${content}`;
+          }
+        }
+
+        setStatus('3/3 שולח ל-Gemini למיון, סיכום וניסוח Markdown...');
+        const today = new Date().toISOString().split('T')[0];
+
+        const systemPrompt = `אתה ספרן דיגיטלי ומנהל ידע אישי (Second Brain).
+רשימת התיקיות הקיימות כרגע במאגר ה-GitHub היא: ${JSON.stringify(folders)}.
+התאריך היום: ${today}.
+
+הוראות קפדניות:
+1. בחר תיקייה מתוך הרשימה הקיימת אם היא מתאימה לנושא (80% התאמה ומעלה) כדי למנוע כפילויות.
+2. פתח תיקייה חדשה באנגלית בלבד (אותיות קטנות ומקפים, למשל "ai-tools" או "home-networking") רק אם אין תיקייה מתאימה.
+3. אם מצורפת הקלטה קולית — תמלל אותה, נקה חזרות וגמגומים, ונסח ממנה מדריך טכני מסודר וברור בעברית.
+4. אם מצורף צילום מסך — חלץ ממנו את המידע החשוב (שגיאות, הגדרות, קוד או פוסט) ונסח הסבר ברור.
+5. אם מדובר בקישור — סכם את עיקרי הדברים בנקודות מפתח וכלול את הקישור המקורי.
+6. כתוב את הקובץ בפורמט Markdown נקי בעברית, הכולל YAML Frontmatter בראשו (title, date, tags, source).
+7. החזר אך ורק אובייקט JSON תקין במבנה הבא:
+{
+  "folder": "folder-name",
+  "is_new_folder": true,
+  "filename": "descriptive-english-slug.md",
+  "title": "כותרת בעברית",
+  "markdown_content": "---\\ntitle: ...\\ndate: ${today}\\ntags: [...]\\n---\\n\\n# כותרת..."
+}`;
+
+        const parts = [{ text: systemPrompt }];
+        if (rawText || extractedLinkText) {
+          parts.push({ text: `קלט המשתמש:\n${rawText}${extractedLinkText}` });
+        }
+        if (selectedImage) {
+          parts.push({ inlineData: { mimeType: selectedImage.mimeType, data: selectedImage.base64 } });
+        }
+        if (recordedAudio) {
+          parts.push({ inlineData: { mimeType: recordedAudio.mimeType, data: recordedAudio.base64 } });
+        }
+
+        const gemRes = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${cfg.geminiModel}:generateContent?key=${cfg.geminiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts }],
+              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+            })
+          }
+        );
+
+        if (!gemRes.ok) {
+          const errText = await gemRes.text();
+          throw new Error(`שגיאת Gemini (${gemRes.status}): ${errText.slice(0, 180)}`);
+        }
+
+        const gemData = await gemRes.json();
+        let jsonStr = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        jsonStr = jsonStr.replace(/^```json\s*|\s*```$/g, '').trim();
+        const parsed = JSON.parse(jsonStr);
+
+        // Populate preview
+        document.getElementById('resFolder').value = parsed.folder || 'general';
+        document.getElementById('resFilename').value = (parsed.filename || `note-${Date.now()}.md`).endsWith('.md')
+          ? parsed.filename
+          : `${parsed.filename}.md`;
+        document.getElementById('resMarkdown').value = parsed.markdown_content || '';
+
+        const isNew = parsed.is_new_folder || !folders.includes(parsed.folder);
+        const badge = document.getElementById('folderTypeBadge');
+        badge.textContent = isNew ? '🆕 תיקייה חדשה תיפתח' : '📂 תיקייה קיימת';
+        badge.className = isNew
+          ? 'text-xs px-2.5 py-1 rounded-full font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30'
+          : 'text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+
+        hideStatus();
+        document.getElementById('resultSection').classList.remove('hidden');
+        document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+      } catch (err) {
+        setStatus(`שגיאה: ${err.message}`, 'error');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    // --- Step 2: Save to GitHub ---
+    async function putGithubFile(cfg, path, base64Content, commitMsg) {
+      const apiUrl = `https://api.github.com/repos/${cfg.ghRepo}/contents/${path}`;
+      let sha = undefined;
+
+      const checkRes = await fetch(`${apiUrl}?ref=${cfg.ghBranch}`, {
+        headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' }
+      });
+      if (checkRes.ok) {
+        const existing = await checkRes.json();
+        sha = existing.sha;
+      }
+
+      const body = { message: commitMsg, content: base64Content, branch: cfg.ghBranch };
+      if (sha) body.sha = sha;
+
+      const putRes = await fetch(apiUrl, {
+        method: 'PUT',
+        headers: {
+          Authorization: `Bearer ${cfg.ghToken}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (!putRes.ok) {
+        const err = await putRes.text();
+        throw new Error(`שגיאה בשמירה ל-GitHub (${putRes.status}): ${err.slice(0, 160)}`);
+      }
+      return await putRes.json();
+    }
+
+    async function saveToGitHub() {
+      const cfg = getConfig();
+      const folder = document.getElementById('resFolder').value.trim().replace(/^\/|\/$/g, '');
+      const filename = document.getElementById('resFilename').value.trim().replace(/^\/|\/$/g, '');
+      let markdown = document.getElementById('resMarkdown').value;
+
+      if (!folder || !filename) {
+        setStatus('יש למלא שם תיקייה ושם קובץ.', 'error');
+        return;
+      }
+
+      const saveBtn = document.getElementById('saveBtn');
+      saveBtn.disabled = true;
+
+      try {
+        // Double-check privacy right before pushing
+        setStatus('מאמת שוב שהמאגר פרטי לפני השמירה...');
+        const isPrivate = await verifyRepoPrivacy();
+        if (!isPrivate) {
+          throw new Error('השמירה נחסמה: המאגר מוגדר כציבורי (Public). יש להעביר אותו ל-Private ב-GitHub.');
+        }
+
+        if (selectedImage) {
+          setStatus('מעלה את צילום המסך לתיקיית assets...');
+          const imgName = `${Date.now()}-${filename.replace(/\.md$/, '')}.${selectedImage.ext}`;
+          const imgPath = `assets/${imgName}`;
+          await putGithubFile(cfg, imgPath, selectedImage.base64, `Add image: ${imgName}`);
+          markdown += `\n\n## צילום מסך מצורף\n![צילום מסך](../${imgPath})\n`;
+        }
+
+        setStatus('שומר את קובץ ה-Markdown ב-GitHub...');
+        const filePath = `${folder}/${filename}`;
+        const result = await putGithubFile(cfg, filePath, utf8ToBase64(markdown), `Add note: ${filePath}`);
+
+        hideStatus();
+        document.getElementById('resultSection').classList.add('hidden');
+        document.getElementById('savedPathText').textContent = filePath;
+        document.getElementById('savedGithubLink').href = result.content?.html_url || `https://github.com/${cfg.ghRepo}/blob/${cfg.ghBranch}/${filePath}`;
+        document.getElementById('successBox').classList.remove('hidden');
+
+        // Clear inputs for next note
+        document.getElementById('userInput').value = '';
+        document.getElementById('urlBadge').classList.add('hidden');
+        clearImage();
+        clearAudio();
+      } catch (err) {
+        setStatus(`שגיאה בשמירה: ${err.message}`, 'error');
+      } finally {
+        saveBtn.disabled = false;
+      }
+    }
+
+    function resetAll() {
+      document.getElementById('resultSection').classList.add('hidden');
+      hideStatus();
+    }
+  </script>
+</body>
+</html>
