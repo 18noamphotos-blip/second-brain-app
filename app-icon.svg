@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0f172a" />
+      <stop offset="55%" stop-color="#1e1b4b" />
+      <stop offset="100%" stop-color="#4338ca" />
+    </linearGradient>
+    <linearGradient id="brainGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a5b4fc" />
+      <stop offset="50%" stop-color="#818cf8" />
+      <stop offset="100%" stop-color="#34d399" />
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="45%" r="48%">
+      <stop offset="0%" stop-color="#6366f1" stop-opacity="0.38" />
+      <stop offset="100%" stop-color="#0f172a" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <!-- Full-bleed background for maskable & standard icons -->
+  <rect width="512" height="512" rx="108" fill="url(#bgGrad)" />
+  <circle cx="256" cy="248" r="200" fill="url(#glow)" />
+
+  <!-- Subtle neural network nodes -->
+  <g stroke="#818cf8" stroke-opacity="0.35" stroke-width="3" fill="none">
+    <line x1="156" y1="168" x2="210" y2="210" />
+    <line x1="356" y1="168" x2="302" y2="210" />
+    <line x1="146" y1="308" x2="206" y2="286" />
+    <line x1="366" y1="308" x2="306" y2="286" />
+  </g>
+  <g fill="#c7d2fe" fill-opacity="0.7">
+    <circle cx="152" cy="164" r="7" />
+    <circle cx="360" cy="164" r="7" />
+    <circle cx="142" cy="310" r="6" />
+    <circle cx="370" cy="310" r="6" />
+  </g>
+
+  <!-- Stylized Second Brain Emblem (safe zone centered) -->
+  <g fill="none" stroke="url(#brainGrad)" stroke-width="18" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Left Hemisphere -->
+    <path d="M248 158 C210 144, 166 168, 168 208 C144 218, 138 258, 160 282 C154 316, 184 352, 224 348 C236 348, 244 342, 248 334 Z" />
+    <!-- Right Hemisphere -->
+    <path d="M264 158 C302 144, 346 168, 344 208 C368 218, 374 258, 352 282 C358 316, 328 352, 288 348 C276 348, 268 342, 264 334 Z" />
+    <!-- Inner Folds -->
+    <path d="M214 202 C194 204, 188 226, 206 238 C186 250, 192 278, 218 282" stroke-width="12" />
+    <path d="M298 202 C318 204, 324 226, 306 238 C326 250, 320 278, 294 282" stroke-width="12" />
+  </g>
+
+  <!-- AI Sparkle at top -->
+  <path d="M256 96 L265 121 L290 130 L265 139 L256 164 L247 139 L222 130 L247 121 Z" fill="#34d399" />
+</svg>

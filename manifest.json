@@ -1,0 +1,44 @@
+{
+  "id": "/second-brain-app/",
+  "name": "המוח השני — Second Brain",
+  "short_name": "המוח השני",
+  "description": "שומר ידע אישי מאובטח ל-GitHub עם סיכום ומיון אוטומטי באמצעות Gemini AI",
+  "lang": "he",
+  "dir": "rtl",
+  "start_url": "/second-brain-app/",
+  "scope": "/second-brain-app/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#020617",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "/second-brain-app/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/second-brain-app/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/second-brain-app/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "images",
+          "accept": ["image/*"]
+        }
+      ]
+    }
+  }
+}
