@@ -101,8 +101,7 @@
       unicode-bidi: embed;
     }
     .markdown-body pre {
-      direction: ltr;
-      text-align: left;
+      text-align: start;
       background: #020617;
       border: 1px solid #1e293b;
       border-radius: 0.75rem;
@@ -110,6 +109,8 @@
       overflow-x: auto;
       margin: 1rem 0;
       line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
     }
     .markdown-body pre code {
       background: transparent;
@@ -117,6 +118,47 @@
       padding: 0;
       border-radius: 0;
       font-size: 0.82rem;
+      direction: inherit;
+      unicode-bidi: inherit;
+      white-space: inherit;
+      word-break: inherit;
+    }
+    .markdown-body .code-block-wrapper {
+      position: relative;
+      margin: 1rem 0;
+    }
+    .markdown-body .code-block-wrapper pre {
+      margin: 0;
+      padding-top: 2.75rem;
+    }
+    .markdown-body .copy-code-btn {
+      position: absolute;
+      top: 0.5rem;
+      left: 0.5rem;
+      z-index: 10;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.25rem 0.6rem;
+      font-size: 0.72rem;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #cbd5e1;
+      background: rgba(30, 41, 59, 0.92);
+      border: 1px solid #334155;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      direction: rtl;
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .markdown-body .copy-code-btn:hover {
+      background: #334155;
+      color: #f8fafc;
+    }
+    .markdown-body .copy-code-btn.copied {
+      background: rgba(16, 185, 129, 0.2);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
     }
     .markdown-body hr {
       border: 0;
@@ -1759,6 +1801,76 @@
       document.getElementById('libraryListView').classList.remove('hidden');
     }
 
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch {
+          // Fall back to textarea + execCommand when Clipboard API is blocked
+        }
+      }
+
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '0';
+      textarea.style.left = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+
+      let ok = false;
+      try {
+        textarea.focus();
+        textarea.select();
+        textarea.setSelectionRange(0, textarea.value.length);
+        ok = document.execCommand('copy');
+      } catch {
+        ok = false;
+      } finally {
+        document.body.removeChild(textarea);
+      }
+      return ok;
+    }
+
+    function enhanceReaderCodeBlocks(containerEl) {
+      const preBlocks = Array.from(containerEl.querySelectorAll('pre'));
+      for (const pre of preBlocks) {
+        if (pre.parentElement?.classList.contains('code-block-wrapper')) continue;
+
+        pre.setAttribute('dir', 'auto');
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'code-block-wrapper';
+
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'copy-code-btn';
+        copyBtn.textContent = '📋 העתק';
+        copyBtn.setAttribute('aria-label', 'העתק טקסט');
+
+        let resetTimer = null;
+        copyBtn.addEventListener('click', async () => {
+          const textToCopy = pre.textContent || '';
+          const copied = await copyTextToClipboard(textToCopy);
+          if (copied) {
+            copyBtn.textContent = '✓ הועתק!';
+            copyBtn.classList.add('copied');
+            if (resetTimer) clearTimeout(resetTimer);
+            resetTimer = setTimeout(() => {
+              copyBtn.textContent = '📋 העתק';
+              copyBtn.classList.remove('copied');
+            }, 2000);
+          }
+        });
+
+        pre.parentNode.insertBefore(wrapper, pre);
+        wrapper.appendChild(copyBtn);
+        wrapper.appendChild(pre);
+      }
+    }
+
     async function fetchGithubFileBase64(cfg, repoPath) {
       const apiUrl = `https://api.github.com/repos/${cfg.ghRepo}/contents/${encodeGithubPath(repoPath)}?ref=${encodeURIComponent(cfg.ghBranch)}`;
       const res = await fetch(apiUrl, {
@@ -1933,6 +2045,8 @@
         while (doc.body.firstChild) {
           contentEl.appendChild(doc.body.firstChild);
         }
+
+        enhanceReaderCodeBlocks(contentEl);
 
         setBoxStatus('readerStatus', '', 'info');
 
