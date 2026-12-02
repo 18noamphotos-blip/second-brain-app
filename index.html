@@ -460,6 +460,7 @@
     let recordSeconds = 0;
     let isRepoVerifiedPrivate = false;
     let lastSavedFilePath = '';
+    let cachedGeminiModels = { apiKey: '', models: [] };
 
     // Library State
     let libraryFiles = []; // [{ path, folder, name, sha }]
@@ -684,6 +685,113 @@
       document.getElementById('settingsModal').classList.add('hidden');
     }
 
+    async function fetchGenerateContentModels(apiKey, forceRefresh = false) {
+      const cleanKey = (apiKey || '').trim();
+      if (!cleanKey) return [];
+
+      if (!forceRefresh && cachedGeminiModels.apiKey === cleanKey && cachedGeminiModels.models.length > 0) {
+        return cachedGeminiModels.models;
+      }
+
+      const allRawModels = [];
+      let pageToken = '';
+      let pageCount = 0;
+
+      do {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}&pageSize=100${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
+        const res = await fetch(url);
+        if (!res.ok) {
+          const errText = await res.text();
+          throw new Error(`(${res.status}) ${errText}`);
+        }
+        const data = await res.json();
+        if (Array.isArray(data.models)) {
+          allRawModels.push(...data.models);
+        }
+        pageToken = data.nextPageToken || '';
+        pageCount++;
+      } while (pageToken && pageCount < 5);
+
+      const seen = new Set();
+      const models = allRawModels
+        .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map((m) => ({
+          id: (m.name || '').replace(/^models\//, '').trim(),
+          displayName: (m.displayName || '').trim()
+        }))
+        .filter((m) => {
+          if (!m.id || seen.has(m.id)) return false;
+          seen.add(m.id);
+          return true;
+        });
+
+      cachedGeminiModels = { apiKey: cleanKey, models };
+      return models;
+    }
+
+    function isEligibleFallbackModel(modelId) {
+      const id = (modelId || '').toLowerCase();
+      if (!id.startsWith('gemini-') || !id.includes('flash')) return false;
+      if (/(?:^|[-_])pro(?:$|[-_])|tts|image|embedding|embed/i.test(id)) return false;
+      return true;
+    }
+
+    function parseGeminiFlashSortKey(modelId) {
+      const id = (modelId || '').toLowerCase();
+      const isLite = /flash-lite/i.test(id);
+      const verMatch = id.match(/^gemini-(\d+)(?:\.(\d+))?/);
+      const major = verMatch ? parseInt(verMatch[1], 10) : 0;
+      const minor = verMatch && verMatch[2] ? parseInt(verMatch[2], 10) : 0;
+
+      let stability = 0; // 0 = stable/GA, 1 = preview, 2 = exp
+      if (/(?:^|[-_])exp(?:$|[-_])|experimental/i.test(id)) {
+        stability = 2;
+      } else if (/(?:^|[-_])preview(?:$|[-_])/i.test(id)) {
+        stability = 1;
+      }
+
+      const isBase = /^gemini-\d+(?:\.\d+)?-flash(?:-lite)?$/i.test(id);
+      return { isLite, major, minor, stability, isBase, id };
+    }
+
+    function compareFallbackModels(aId, bId) {
+      const a = parseGeminiFlashSortKey(aId);
+      const b = parseGeminiFlashSortKey(bId);
+
+      // Regular flash models first, flash-lite last
+      if (a.isLite !== b.isLite) return a.isLite ? 1 : -1;
+      // Newest version to oldest
+      if (a.major !== b.major) return b.major - a.major;
+      if (a.minor !== b.minor) return b.minor - a.minor;
+      // Prefer stable over preview/experimental within same version
+      if (a.stability !== b.stability) return a.stability - b.stability;
+      if (a.isBase !== b.isBase) return a.isBase ? -1 : 1;
+      return b.id.localeCompare(a.id, undefined, { numeric: true });
+    }
+
+    async function getFallbackGeminiModels(apiKey, excludeModelId = '') {
+      const normalizedExclude = (excludeModelId || '').trim().replace(/^models\//, '').toLowerCase();
+      let modelIds = [];
+      try {
+        const available = await fetchGenerateContentModels(apiKey, false);
+        modelIds = available.map((m) => m.id);
+      } catch {
+        modelIds = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
+      }
+
+      const seen = new Set();
+      return modelIds
+        .map((id) => (id || '').trim().replace(/^models\//, ''))
+        .filter((id) => {
+          const lower = id.toLowerCase();
+          if (!id || lower === normalizedExclude || seen.has(lower)) return false;
+          if (!isEligibleFallbackModel(id)) return false;
+          seen.add(lower);
+          return true;
+        })
+        .sort(compareFallbackModels);
+    }
+
     async function fetchAvailableGeminiModels(silent = false) {
       const apiKey = (document.getElementById('cfgGeminiKey').value || getConfig().geminiKey).trim();
       const statusEl = document.getElementById('modelsLoadStatus');
@@ -704,37 +812,8 @@
       statusEl.className = 'text-[11px] text-slate-400 mt-1 break-words';
 
       try {
-        const allRawModels = [];
-        let pageToken = '';
-        let pageCount = 0;
-
-        do {
-          const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}&pageSize=100${pageToken ? `&pageToken=${encodeURIComponent(pageToken)}` : ''}`;
-          const res = await fetch(url);
-          if (!res.ok) {
-            const errText = await res.text();
-            throw new Error(`(${res.status}) ${errText}`);
-          }
-          const data = await res.json();
-          if (Array.isArray(data.models)) {
-            allRawModels.push(...data.models);
-          }
-          pageToken = data.nextPageToken || '';
-          pageCount++;
-        } while (pageToken && pageCount < 5);
-
-        const seen = new Set();
-        const models = allRawModels
-          .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-          .map((m) => ({
-            id: (m.name || '').replace(/^models\//, '').trim(),
-            displayName: (m.displayName || '').trim()
-          }))
-          .filter((m) => {
-            if (!m.id || seen.has(m.id)) return false;
-            seen.add(m.id);
-            return true;
-          });
+        const fetchedModels = await fetchGenerateContentModels(apiKey, true);
+        const models = [...fetchedModels];
 
         if (models.length === 0) {
           throw new Error('לא נמצאו מודלים התומכים ב-generateContent');
@@ -758,7 +837,7 @@
           selectEl.appendChild(opt);
         });
 
-        if (previousSelection && seen.has(previousSelection)) {
+        if (previousSelection && models.some((m) => m.id === previousSelection)) {
           selectEl.value = previousSelection;
         } else {
           const preferred =
@@ -1174,24 +1253,65 @@
           parts.push({ inlineData: { mimeType: recordedAudio.mimeType, data: recordedAudio.base64 } });
         }
 
-        const gemRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(cfg.geminiModel)}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{ role: 'user', parts }],
-              generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
-            })
-          }
-        );
+        const primaryModel = (cfg.geminiModel || DEFAULT_GEMINI_MODEL).trim().replace(/^models\//, '') || DEFAULT_GEMINI_MODEL;
+        const requestBody = JSON.stringify({
+          contents: [{ role: 'user', parts }],
+          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+        });
 
-        if (!gemRes.ok) {
-          const errText = await gemRes.text();
-          throw new Error(`שגיאת Gemini (${gemRes.status}): ${errText}`);
+        const modelsToTry = [primaryModel];
+        let fallbackLoaded = false;
+        let gemData = null;
+        let lastError = null;
+
+        for (let i = 0; i < modelsToTry.length; i++) {
+          const currentModel = modelsToTry[i];
+          if (i > 0) {
+            setStatus(`עובר למודל גיבוי... (${currentModel})`);
+          }
+
+          const gemRes = await fetch(
+            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(currentModel)}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: requestBody
+            }
+          );
+
+          if (!gemRes.ok) {
+            const errText = await gemRes.text();
+            if (gemRes.status === 429 || gemRes.status === 503) {
+              lastError = new Error(`שגיאת Gemini (${gemRes.status}) במודל ${currentModel}: ${errText}`);
+              setStatus('עובר למודל גיבוי...');
+
+              if (!fallbackLoaded) {
+                fallbackLoaded = true;
+                const fallbackModels = await getFallbackGeminiModels(cfg.geminiKey, primaryModel);
+                for (const fbModel of fallbackModels) {
+                  if (!modelsToTry.includes(fbModel)) {
+                    modelsToTry.push(fbModel);
+                  }
+                }
+              }
+
+              if (i + 1 < modelsToTry.length) {
+                continue;
+              }
+              throw lastError;
+            }
+
+            throw new Error(`שגיאת Gemini (${gemRes.status}): ${errText}`);
+          }
+
+          gemData = await gemRes.json();
+          break;
         }
 
-        const gemData = await gemRes.json();
+        if (!gemData) {
+          throw lastError || new Error('שגיאת Gemini: לא התקבלה תשובה מאף מודל זמין.');
+        }
+
         let jsonStr = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
         jsonStr = jsonStr.replace(/^```json\s*|\s*```$/g, '').trim();
         const parsed = JSON.parse(jsonStr);
