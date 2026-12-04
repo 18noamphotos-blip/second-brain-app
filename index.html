@@ -680,6 +680,12 @@
     </div>
   </div>
 
+  <!-- Exit Confirmation Toast (Mobile Double-Back Guard) -->
+  <div id="exitToast" role="status" aria-live="polite"
+    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-800/95 border border-slate-600/80 text-slate-100 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl backdrop-blur-md whitespace-nowrap">
+    לחץ שוב על חזור כדי לצאת
+  </div>
+
   <script>
     // --- Constants ---
     const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
@@ -758,6 +764,113 @@
     let pendingDeleteAction = null; // { type: 'note' | 'folder', path?, folder?, title?, sha?, files? }
     let isDeletingNow = false;
 
+    // Smart Back Navigation & Exit Guard State (Mobile / PWA)
+    const EXIT_DOUBLE_BACK_MS = 2000;
+    let isBackGuardArmed = false;
+    let isExitToastVisible = false;
+    let exitToastTimer = null;
+
+    function hideExitToast() {
+      isExitToastVisible = false;
+      if (exitToastTimer) {
+        clearTimeout(exitToastTimer);
+        exitToastTimer = null;
+      }
+      const toastEl = document.getElementById('exitToast');
+      if (toastEl) {
+        toastEl.classList.add('opacity-0', 'translate-y-2');
+        toastEl.classList.remove('opacity-100', 'translate-y-0');
+      }
+    }
+
+    function showExitToast() {
+      const toastEl = document.getElementById('exitToast');
+      if (toastEl) {
+        toastEl.classList.remove('opacity-0', 'translate-y-2');
+        toastEl.classList.add('opacity-100', 'translate-y-0');
+      }
+      isExitToastVisible = true;
+      if (exitToastTimer) clearTimeout(exitToastTimer);
+      exitToastTimer = setTimeout(() => {
+        hideExitToast();
+        pushBackGuard();
+      }, EXIT_DOUBLE_BACK_MS);
+    }
+
+    function pushBackGuard() {
+      try {
+        window.history.pushState({ sbNav: 'guard' }, '', window.location.pathname);
+        isBackGuardArmed = true;
+      } catch {
+        isBackGuardArmed = false;
+      }
+    }
+
+    function ensureBackGuardArmed() {
+      if (isExitToastVisible) {
+        hideExitToast();
+      }
+      if (!isBackGuardArmed) {
+        pushBackGuard();
+      }
+    }
+
+    function initBackNavigationGuard() {
+      try {
+        window.history.replaceState({ sbNav: 'base' }, '', window.location.pathname);
+        pushBackGuard();
+      } catch {
+        isBackGuardArmed = false;
+      }
+    }
+
+    function handleSmartBackPress() {
+      // Priority 1: Delete confirmation modal
+      if (!document.getElementById('deleteConfirmModal').classList.contains('hidden')) {
+        if (!isDeletingNow) {
+          closeDeleteModal();
+        }
+        pushBackGuard();
+        return;
+      }
+
+      // Priority 2: Settings modal
+      if (!document.getElementById('settingsModal').classList.contains('hidden')) {
+        closeSettings();
+        pushBackGuard();
+        return;
+      }
+
+      // Priority 3 & 4: Note editor -> Note reader
+      if (currentTab === 'library' && !document.getElementById('libraryReaderView').classList.contains('hidden')) {
+        if (isEditingNote) {
+          cancelEditNote();
+        } else {
+          closeReader();
+        }
+        pushBackGuard();
+        return;
+      }
+
+      // Priority 5: Library list tab -> Main save tab
+      if (currentTab === 'library') {
+        switchTab('save');
+        pushBackGuard();
+        return;
+      }
+
+      // Priority 6: Main screen -> Double-back exit guard (2s window)
+      // History is now on 'base'; a second Back press within 2s exits naturally.
+      isBackGuardArmed = false;
+      showExitToast();
+    }
+
+    window.addEventListener('popstate', () => {
+      if (!isBackGuardArmed) return;
+      isBackGuardArmed = false;
+      handleSmartBackPress();
+    });
+
     // --- PWA Service Worker Registration ---
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -774,6 +887,9 @@
 
       // Load shared payload from Android Web Share Target if opened with ?shared=1
       await handleSharedPayloadIfPresent();
+
+      // Arm Smart Back Navigation guard after query cleanup
+      initBackNavigationGuard();
 
       autoResizeTextarea(document.getElementById('userInput'));
 
@@ -948,6 +1064,7 @@
       const inactiveClasses = ['text-slate-400', 'hover:text-slate-200', 'font-medium'];
 
       if (tab === 'library') {
+        ensureBackGuardArmed();
         saveView.classList.add('hidden');
         libraryView.classList.remove('hidden');
 
@@ -999,6 +1116,7 @@
     }
 
     function openSettings() {
+      ensureBackGuardArmed();
       const cfg = getConfig();
       const modelSelect = document.getElementById('cfgGeminiModel');
       document.getElementById('cfgGeminiKey').value = cfg.geminiKey;
@@ -2732,6 +2850,7 @@
 
     function startEditNote() {
       if (!currentOpenFilePath) return;
+      ensureBackGuardArmed();
       isEditingNote = true;
       const ta = document.getElementById('readerEditTextarea');
       ta.value = currentOpenFileRawMarkdown;
@@ -2808,6 +2927,7 @@
     // --- Delete Modal (Single Note & Whole Folder) ---
     function requestDeleteCurrentNote() {
       if (!currentOpenFilePath) return;
+      ensureBackGuardArmed();
       const displayTitle = currentOpenFileTitle || currentOpenFilePath.split('/').pop();
       pendingDeleteAction = {
         type: 'note',
@@ -2825,6 +2945,7 @@
 
     function requestDeleteFolder(folderName) {
       if (!folderName || folderName === '(ראשי)') return;
+      ensureBackGuardArmed();
       const prefix = `${folderName}/`;
       let targetFiles = allRepoBlobs.filter((b) => b.path.startsWith(prefix));
       if (targetFiles.length === 0) {
@@ -3173,6 +3294,7 @@
         openSettings();
         return;
       }
+      ensureBackGuardArmed();
 
       exitEditMode();
       revokeActiveReaderBlobUrls();
