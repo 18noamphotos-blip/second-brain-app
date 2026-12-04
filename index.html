@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -11,12 +11,38 @@
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./app-icon.svg" />
   <link rel="apple-touch-icon" href="./app-icon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
   <style>
-    body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    .pulse-ring { animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+    :root {
+      --header-height: 56px;
+      --bottom-nav-height: 64px;
+    }
+
+    body {
+      font-family: 'Heebo', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .safe-bottom-nav {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .main-bottom-pad {
+      padding-bottom: calc(var(--bottom-nav-height) + env(safe-area-inset-bottom, 0px) + 1.5rem);
+    }
+
+    .sticky-below-header {
+      top: var(--header-height);
+    }
+
+    .pulse-ring {
+      animation: pulse-ring 1.4s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
     @keyframes pulse-ring {
       0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
       70% { transform: scale(1); box-shadow: 0 0 0 12px rgba(239, 68, 68, 0); }
@@ -28,32 +54,32 @@
       direction: rtl;
       text-align: right;
       color: #e2e8f0;
-      font-size: 0.95rem;
+      font-size: 0.96rem;
       line-height: 1.8;
       word-wrap: break-word;
     }
     .markdown-body > *:first-child { margin-top: 0; }
     .markdown-body > *:last-child { margin-bottom: 0; }
     .markdown-body h1 {
-      font-size: 1.5rem;
+      font-size: 1.45rem;
       font-weight: 800;
       color: #f8fafc;
-      margin: 1.4rem 0 0.75rem;
+      margin: 1.35rem 0 0.7rem;
       padding-bottom: 0.4rem;
       border-bottom: 1px solid #1e293b;
       line-height: 1.35;
     }
     .markdown-body h2 {
-      font-size: 1.22rem;
+      font-size: 1.2rem;
       font-weight: 700;
       color: #c7d2fe;
-      margin: 1.35rem 0 0.6rem;
+      margin: 1.3rem 0 0.55rem;
       padding-bottom: 0.25rem;
-      border-bottom: 1px solid rgba(51, 65, 85, 0.6);
+      border-bottom: 1px solid rgba(51, 65, 85, 0.65);
       line-height: 1.4;
     }
     .markdown-body h3 {
-      font-size: 1.06rem;
+      font-size: 1.05rem;
       font-weight: 700;
       color: #e0e7ff;
       margin: 1.1rem 0 0.45rem;
@@ -75,24 +101,24 @@
     .markdown-body li { margin: 0.35rem 0; }
     .markdown-body li > ul, .markdown-body li > ol { margin: 0.25rem 0; }
     .markdown-body a {
-      color: #818cf8;
+      color: #93c5fd;
       text-decoration: underline;
       text-underline-offset: 3px;
       word-break: break-word;
     }
-    .markdown-body a:hover { color: #a5b4fc; }
+    .markdown-body a:hover { color: #bfdbfe; }
     .markdown-body strong { color: #f8fafc; font-weight: 700; }
     .markdown-body blockquote {
       margin: 1rem 0;
       padding: 0.65rem 1rem;
       border-right: 3px solid #6366f1;
-      background: rgba(99, 102, 241, 0.08);
+      background: rgba(99, 102, 241, 0.1);
       border-radius: 0.5rem 0 0 0.5rem;
-      color: #cbd5e1;
+      color: #e2e8f0;
     }
     .markdown-body code {
-      background: rgba(148, 163, 184, 0.16);
-      color: #a5b4fc;
+      background: rgba(148, 163, 184, 0.18);
+      color: #c7d2fe;
       padding: 0.12rem 0.38rem;
       border-radius: 0.375rem;
       font-size: 0.85em;
@@ -117,7 +143,7 @@
       color: #e2e8f0;
       padding: 0;
       border-radius: 0;
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       direction: inherit;
       unicode-bidi: inherit;
       white-space: inherit;
@@ -138,14 +164,14 @@
       z-index: 10;
       display: inline-flex;
       align-items: center;
-      gap: 0.25rem;
-      padding: 0.25rem 0.6rem;
-      font-size: 0.72rem;
+      gap: 0.35rem;
+      padding: 0.3rem 0.65rem;
+      font-size: 0.75rem;
       font-weight: 600;
       line-height: 1.25;
-      color: #cbd5e1;
-      background: rgba(30, 41, 59, 0.92);
-      border: 1px solid #334155;
+      color: #e2e8f0;
+      background: rgba(30, 41, 59, 0.94);
+      border: 1px solid #475569;
       border-radius: 0.5rem;
       cursor: pointer;
       direction: rtl;
@@ -153,11 +179,11 @@
     }
     .markdown-body .copy-code-btn:hover {
       background: #334155;
-      color: #f8fafc;
+      color: #ffffff;
     }
     .markdown-body .copy-code-btn.copied {
-      background: rgba(16, 185, 129, 0.2);
-      border-color: rgba(16, 185, 129, 0.5);
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(16, 185, 129, 0.55);
       color: #6ee7b7;
     }
     .markdown-body hr {
@@ -201,221 +227,316 @@
     details[open] .folder-chevron { transform: rotate(-90deg); }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-100">
 
-  <!-- Header -->
-  <header class="sticky top-0 z-20 bg-slate-900/95 backdrop-blur border-b border-slate-800">
-    <div class="px-4 py-3 flex items-center justify-between max-w-2xl mx-auto">
+  <!-- Slim Single-Row Mobile Header -->
+  <header class="sticky top-0 z-20 h-14 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
+    <div class="h-full px-4 flex items-center justify-between max-w-2xl mx-auto gap-3">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold shadow-lg shadow-indigo-500/20">🧠</div>
-        <div class="min-w-0">
-          <h1 class="font-bold text-base leading-tight">המוח השני</h1>
-          <p id="repoStatusBadge" class="text-xs text-slate-400 truncate">לא מחובר למאגר</p>
+        <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/25" aria-hidden="true">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/>
+            <path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/>
+            <path d="M15 13a4.5 4.5 0 0 1-3-4 4.5 4.5 0 0 1-3 4"/>
+            <path d="M17.599 6.5a3 3 0 0 0 .399-1.375"/>
+            <path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/>
+            <path d="M3.477 10.896a4 4 0 0 1 .585-.396"/>
+            <path d="M19.938 10.5a4 4 0 0 1 .585.396"/>
+            <path d="M6 18a4 4 0 0 1-1.967-.516"/>
+            <path d="M19.967 17.484A4 4 0 0 1 18 18"/>
+          </svg>
         </div>
+        <h1 class="font-bold text-base text-slate-50 tracking-tight truncate">המוח השני</h1>
+        <button id="headerStatusBtn" type="button" onclick="openSettings()" title="סטטוס חיבור למאגר" aria-label="סטטוס חיבור למאגר"
+          class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-slate-800/80 border border-slate-700/80 hover:bg-slate-800 transition shrink-0">
+          <span id="headerStatusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+          <span id="headerStatusShort" class="text-[11px] font-medium text-slate-300">בודק</span>
+        </button>
       </div>
-      <button onclick="openSettings()" class="shrink-0 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm text-slate-200 border border-slate-700 transition">
-        ⚙️ הגדרות
+
+      <button type="button" onclick="openSettings()" aria-label="הגדרות" title="הגדרות"
+        class="w-11 h-11 shrink-0 rounded-full bg-slate-800/90 hover:bg-slate-700 active:scale-95 text-slate-200 border border-slate-700 flex items-center justify-center transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
       </button>
     </div>
-
-    <!-- Navigation Tabs -->
-    <nav class="px-4 pb-2.5 max-w-2xl mx-auto" aria-label="ניווט ראשי">
-      <div class="grid grid-cols-2 gap-1.5 bg-slate-950/90 p-1 rounded-xl border border-slate-800">
-        <button id="tabBtnSave" type="button" onclick="switchTab('save')"
-          class="py-2 px-3 rounded-lg text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-indigo-600 text-white shadow-md shadow-indigo-600/20">
-          <span>✨</span>
-          <span>שמירה חדשה</span>
-        </button>
-        <button id="tabBtnLibrary" type="button" onclick="switchTab('library')"
-          class="py-2 px-3 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-slate-200 hover:bg-slate-900">
-          <span>📚</span>
-          <span>הספרייה שלי</span>
-        </button>
-      </div>
-    </nav>
   </header>
 
-  <!-- Public Repo Security Warning Banner -->
-  <div id="publicRepoAlert" class="hidden bg-red-950/90 border-b border-red-500/50 px-4 py-3 text-center">
-    <div class="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-red-200">
-      <span>🚨 <strong>אזהרת אבטחה:</strong> המאגר שהוגדר הוא <strong>ציבורי (Public)</strong>! השמירה נחסמה כדי למנוע חשיפת מידע אישי.</span>
-      <button onclick="verifyRepoPrivacy()" class="shrink-0 px-3 py-1 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition">
+  <!-- Public Repo Security Warning Banner (Always visible outside Settings if repo is public) -->
+  <div id="publicRepoAlert" class="hidden bg-red-950/95 border-b border-red-500/60 px-4 py-3 text-center">
+    <div class="max-w-2xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs sm:text-sm text-red-100">
+      <div class="flex items-center gap-2 text-right">
+        <svg class="w-4 h-4 text-red-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          <path d="M12 8v4"/>
+          <path d="M12 16h.01"/>
+        </svg>
+        <span><strong>אזהרת אבטחה:</strong> המאגר שהוגדר הוא <strong>ציבורי (Public)</strong>! שמירה, עריכה ומחיקה נחסמו למניעת חשיפת מידע אישי.</span>
+      </div>
+      <button type="button" onclick="verifyRepoPrivacy()" class="shrink-0 px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-500 text-white font-semibold text-xs transition">
         בדוק שוב
       </button>
     </div>
   </div>
 
   <!-- Main Content -->
-  <main class="flex-1 w-full max-w-2xl mx-auto p-4 space-y-5">
+  <main class="flex-1 w-full max-w-2xl mx-auto px-4 pt-4 main-bottom-pad space-y-5">
 
     <!-- ==================== TAB 1: SAVE NEW ==================== -->
-    <div id="saveTabView" class="space-y-5">
+    <div id="saveTabView" class="space-y-4">
       <!-- Input Card -->
-      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
+      <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-xl">
         <div>
-          <div class="flex items-center justify-between mb-1.5">
-            <label for="userInput" class="text-sm font-medium text-slate-300">לינק, רעיון או הסבר לפתרון בעיה</label>
-            <span id="urlBadge" class="hidden text-xs bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">🔗 זוהה לינק לקריאה</span>
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <label for="userInput" class="text-sm font-semibold text-slate-200">לינק, רעיון, פרומפט או פתרון בעיה</label>
+            <span id="urlBadge" class="hidden inline-flex items-center gap-1 text-xs bg-emerald-500/15 text-emerald-300 border border-emerald-500/35 px-2 py-0.5 rounded-full shrink-0">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>
+              <span>זוהה קישור</span>
+            </span>
           </div>
-          <textarea id="userInput" rows="5" placeholder="הדבק כאן קישור, כתוב הערה, או הדבק צילום מסך (Ctrl+V)..."
-            class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+          <textarea id="userInput" rows="4" placeholder="הדבק כאן קישור, כתוב הערה, פרומפט, או הדבק צילום מסך (Ctrl+V)..."
+            class="w-full bg-slate-950 border border-slate-700/80 rounded-xl p-3 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/40 resize-none leading-relaxed overflow-y-auto"
+            style="min-height: 108px; max-height: 280px;"></textarea>
         </div>
 
-        <!-- Media Controls -->
-        <div class="flex flex-wrap gap-2.5">
-          <!-- Image Upload -->
-          <label class="flex-1 min-w-[140px] cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition">
-            <span>🖼️ צילום מסך / תמונה</span>
+        <!-- Inline URL Preview Pill -->
+        <div id="urlPreviewBox" class="hidden flex items-center justify-between gap-2 bg-slate-950 border border-emerald-500/30 rounded-xl px-3 py-2 text-xs">
+          <div class="flex items-center gap-2 min-w-0">
+            <svg class="w-4 h-4 text-emerald-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+            <span id="urlPreviewText" class="text-emerald-200 font-mono truncate" dir="ltr"></span>
+          </div>
+          <span class="text-[11px] text-slate-400 shrink-0">ייקרא אוטומטית</span>
+        </div>
+
+        <!-- Media Controls (Same Row) -->
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="cursor-pointer flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-sm font-medium text-slate-100 transition select-none">
+            <svg class="w-4 h-4 text-indigo-300 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+              <circle cx="9" cy="9" r="2"/>
+              <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+            </svg>
+            <span class="truncate">תמונה</span>
             <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
           </label>
 
-          <!-- Voice Record -->
           <button id="recordBtn" type="button" onclick="toggleRecording()"
-            class="flex-1 min-w-[140px] flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sm font-medium transition">
-            <span id="recordIcon">🎙️</span>
-            <span id="recordText">הקלטת הודעה</span>
+            class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-[0.99] border border-slate-700 text-sm font-medium text-slate-100 transition">
+            <span id="recordIcon" class="inline-flex items-center justify-center shrink-0 text-indigo-300">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                <line x1="12" x2="12" y1="19" y2="22"/>
+              </svg>
+            </span>
+            <span id="recordText" class="truncate">הקלטה</span>
           </button>
         </div>
 
         <!-- Image Preview -->
-        <div id="imagePreviewBox" class="hidden relative bg-slate-950 border border-slate-800 rounded-xl p-2">
+        <div id="imagePreviewBox" class="hidden relative bg-slate-950 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
           <img id="imagePreview" class="max-h-56 mx-auto rounded-lg object-contain" alt="תצוגה מקדימה" />
-          <button onclick="clearImage()" class="absolute top-3 left-3 bg-slate-900/90 hover:bg-red-600 text-white text-xs px-2.5 py-1 rounded-lg border border-slate-700 transition">✕ הסר</button>
+          <div class="flex items-center justify-between gap-2 px-1">
+            <span id="imageSizeInfo" class="text-[11px] text-slate-400"></span>
+            <button type="button" onclick="clearImage()"
+              class="inline-flex items-center gap-1 bg-slate-800 hover:bg-red-600 text-slate-100 text-xs px-2.5 py-1 rounded-lg border border-slate-700 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              <span>הסר</span>
+            </button>
+          </div>
         </div>
 
         <!-- Audio Preview -->
-        <div id="audioPreviewBox" class="hidden flex items-center gap-3 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
+        <div id="audioPreviewBox" class="hidden flex items-center gap-2.5 bg-slate-950 border border-slate-800 rounded-xl p-2.5">
           <audio id="audioPreview" controls class="w-full h-9"></audio>
-          <button onclick="clearAudio()" class="shrink-0 bg-slate-800 hover:bg-red-600 text-white text-xs px-2.5 py-1.5 rounded-lg transition">✕</button>
+          <button type="button" onclick="clearAudio()" aria-label="הסר הקלטה"
+            class="shrink-0 w-9 h-9 flex items-center justify-center bg-slate-800 hover:bg-red-600 text-slate-100 rounded-lg border border-slate-700 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
         </div>
 
         <!-- Analyze Button -->
-        <button id="analyzeBtn" onclick="analyzeContent()"
-          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-white shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
-          <span>✨ נתח, סכם ומיין עם Gemini</span>
+        <button id="analyzeBtn" type="button" onclick="analyzeContent()"
+          class="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] disabled:opacity-50 disabled:cursor-not-allowed font-semibold text-white shadow-lg shadow-indigo-600/20 transition flex items-center justify-center gap-2">
+          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+          </svg>
+          <span>נתח, סכם ומיין עם Gemini</span>
         </button>
 
         <!-- Status Log -->
-        <div id="statusBox" class="hidden text-xs rounded-xl p-3 border break-words whitespace-pre-wrap max-h-64 overflow-y-auto"></div>
+        <div id="statusBox" class="hidden text-xs rounded-xl p-3 border break-words whitespace-pre-wrap max-h-64 overflow-y-auto leading-relaxed"></div>
       </section>
 
       <!-- Preview & Edit Card (Shown after AI analysis) -->
       <section id="resultSection" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4 shadow-xl">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h2 class="font-bold text-base">תצוגה מקדימה לפני שמירה</h2>
-          <span id="folderTypeBadge" class="text-xs px-2.5 py-1 rounded-full font-medium"></span>
+        <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <h2 class="font-bold text-base text-slate-50">תצוגה מקדימה לפני שמירה</h2>
+          <span id="folderTypeBadge" class="text-xs px-2.5 py-1 rounded-full font-medium shrink-0"></span>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-xs text-slate-400 mb-1">תיקייה ב-GitHub (באנגלית)</label>
+            <label for="resFolder" class="block text-xs text-slate-300 mb-1">תיקייה ב-GitHub (באנגלית)</label>
             <input id="resFolder" type="text" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-indigo-300 font-mono focus:outline-none focus:border-indigo-500" />
           </div>
           <div>
-            <label class="block text-xs text-slate-400 mb-1">שם הקובץ (.md)</label>
-            <input id="resFilename" type="text" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-200 font-mono focus:outline-none focus:border-indigo-500" />
+            <label for="resFilename" class="block text-xs text-slate-300 mb-1">שם הקובץ (.md)</label>
+            <input id="resFilename" type="text" dir="ltr" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 font-mono focus:outline-none focus:border-indigo-500" />
           </div>
         </div>
 
         <div>
-          <label class="block text-xs text-slate-400 mb-1">תוכן ה-Markdown (ניתן לעריכה)</label>
+          <label for="resMarkdown" class="block text-xs text-slate-300 mb-1">תוכן ה-Markdown (ניתן לעריכה)</label>
           <textarea id="resMarkdown" rows="12" class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 font-mono leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
         </div>
 
         <div class="flex gap-2.5">
-          <button id="saveBtn" onclick="saveToGitHub()"
-            class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-semibold text-white shadow-lg shadow-emerald-600/20 transition">
-            🔒 שמור במאגר הפרטי ב-GitHub
+          <button id="saveBtn" type="button" onclick="saveToGitHub()"
+            class="flex-1 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 font-semibold text-white shadow-lg shadow-emerald-600/20 transition flex items-center justify-center gap-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span>שמור במאגר הפרטי ב-GitHub</span>
           </button>
-          <button onclick="resetAll()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">
+          <button type="button" onclick="resetAll()" class="px-4 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm border border-slate-700 transition">
             נקה
           </button>
         </div>
       </section>
 
       <!-- Success Card -->
-      <section id="successBox" class="hidden bg-emerald-950/50 border border-emerald-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <section id="successBox" class="hidden bg-emerald-950/60 border border-emerald-500/40 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div class="min-w-0">
-          <p class="font-bold text-emerald-400 text-sm">נשמר בהצלחה במאגר הפרטי!</p>
-          <p id="savedPathText" class="text-xs text-slate-300 font-mono mt-0.5 truncate" dir="ltr"></p>
+          <p class="font-bold text-emerald-300 text-sm flex items-center gap-1.5">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>נשמר בהצלחה במאגר הפרטי</span>
+          </p>
+          <p id="savedPathText" class="text-xs text-slate-300 font-mono mt-1 truncate" dir="ltr"></p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="openSavedInLibraryBtn" type="button" onclick="openLastSavedInLibrary()"
-            class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
-            📖 קרא בספרייה
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+            <span>קרא בספרייה</span>
           </button>
           <a id="savedGithubLink" href="#" target="_blank" rel="noopener noreferrer"
-            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">
-            פתח ב-GitHub ↗
+            class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 text-xs font-semibold transition">
+            <span>GitHub</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
           </a>
         </div>
       </section>
     </div>
 
     <!-- ==================== TAB 2: MY LIBRARY ==================== -->
-    <div id="libraryTabView" class="hidden space-y-4">
+    <div id="libraryTabView" class="hidden space-y-3.5">
 
-      <!-- Library List View -->
-      <section id="libraryListView" class="space-y-4">
-        <!-- Search & Refresh Bar -->
-        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 space-y-3 shadow-xl">
-          <div class="flex gap-2">
+      <!-- Library List View (Compact Accordion Tree) -->
+      <section id="libraryListView" class="space-y-3.5">
+        <!-- Sticky Search & Controls Bar (sits right below the 56px Header) -->
+        <div class="sticky sticky-below-header z-10 -mx-4 px-4 py-2.5 bg-slate-950/95 backdrop-blur-md border-b border-slate-800/80 space-y-2">
+          <div class="flex items-center gap-2">
             <div class="relative flex-1">
-              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-500 text-sm">🔍</span>
-              <input id="librarySearch" type="text" placeholder="חיפוש חי לפי שם קובץ או תיקייה..."
+              <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+              </span>
+              <input id="librarySearch" type="text" placeholder="חיפוש בכותרת, תגיות, תיקייה או קובץ..."
                 oninput="renderLibraryList()"
-                class="w-full bg-slate-950 border border-slate-800 rounded-xl pr-9 pl-8 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-indigo-500" />
-              <button id="clearSearchBtn" type="button" onclick="clearLibrarySearch()"
-                class="hidden absolute inset-y-0 left-2.5 flex items-center text-slate-400 hover:text-white text-xs px-1" title="נקה חיפוש">
-                ✕
+                class="w-full bg-slate-900 border border-slate-700/90 rounded-xl pr-9 pl-9 py-2.5 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500" />
+              <button id="clearSearchBtn" type="button" onclick="clearLibrarySearch()" aria-label="נקה חיפוש" title="נקה חיפוש"
+                class="hidden absolute inset-y-0 left-2 flex items-center justify-center text-slate-400 hover:text-white px-1">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
               </button>
             </div>
-            <button id="refreshLibraryBtn" type="button" onclick="loadLibraryFiles(true)"
-              class="shrink-0 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 border border-slate-700 text-sm text-slate-200 font-medium transition flex items-center gap-1.5">
-              <span id="refreshLibraryIcon">🔄</span>
+
+            <button id="toggleAllFoldersBtn" type="button" onclick="toggleAllFolders()" title="סגור / פתח הכל" aria-label="סגור או פתח את כל התיקיות"
+              class="shrink-0 h-[42px] px-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700/90 text-xs text-slate-200 font-medium transition flex items-center gap-1.5">
+              <svg class="w-4 h-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg>
+              <span id="toggleAllFoldersLabel" class="hidden sm:inline">סגור הכל</span>
+            </button>
+
+            <button id="refreshLibraryBtn" type="button" onclick="loadLibraryFiles(true)" title="רענן ספרייה" aria-label="רענן ספרייה"
+              class="shrink-0 h-[42px] w-[42px] sm:w-auto sm:px-3 rounded-xl bg-slate-900 hover:bg-slate-800 disabled:opacity-50 border border-slate-700/90 text-xs text-slate-200 font-medium transition flex items-center justify-center gap-1.5">
+              <svg id="refreshLibraryIcon" class="w-4 h-4 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
               <span class="hidden sm:inline">רענן</span>
             </button>
           </div>
 
-          <div class="flex items-center justify-between text-xs text-slate-400 px-0.5">
-            <span id="libraryStats">טוען נתונים...</span>
-            <span id="libraryRepoLabel" class="font-mono text-slate-500 truncate max-w-[55%]" dir="ltr"></span>
+          <div class="flex items-center justify-between text-xs text-slate-400 px-0.5 gap-2">
+            <span id="libraryStats" class="truncate">טוען נתונים...</span>
+            <span id="librarySyncProgress" class="hidden text-[11px] text-indigo-300 shrink-0"></span>
           </div>
         </div>
 
         <!-- Library Status / Error Box -->
         <div id="libraryStatus" class="hidden text-xs rounded-xl p-3.5 border break-words"></div>
 
-        <!-- Folders Container -->
-        <div id="libraryFolders" class="space-y-3"></div>
+        <!-- Folders Accordion Container -->
+        <div id="libraryFolders" class="space-y-2.5"></div>
       </section>
 
-      <!-- Markdown Reader View -->
+      <!-- Markdown Reader & Editor View -->
       <section id="libraryReaderView" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xl">
-        <!-- Reader Top Bar -->
+        <!-- Reader Top Action Bar -->
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-800">
-          <button type="button" onclick="closeReader()"
-            class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm text-slate-200 font-medium transition flex items-center gap-1.5">
-            <span>→</span>
+          <button type="button" onclick="handleReaderBack()"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm text-slate-100 font-medium transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             <span>חזרה לספרייה</span>
           </button>
-          <div class="flex items-center gap-2 min-w-0">
-            <span id="readerPathBadge" class="text-[11px] font-mono text-slate-400 bg-slate-950 border border-slate-800 px-2.5 py-1 rounded-lg truncate max-w-[180px] sm:max-w-[260px]" dir="ltr"></span>
-            <a id="readerGithubLink" href="#" target="_blank" rel="noopener noreferrer"
-              class="shrink-0 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-indigo-300 border border-slate-700 text-xs transition">
-              GitHub ↗
+
+          <div class="flex items-center gap-1.5">
+            <button id="readerEditBtn" type="button" onclick="startEditNote()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/35 text-indigo-200 border border-indigo-500/40 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
+              <span>עריכה</span>
+            </button>
+
+            <button id="readerDeleteBtn" type="button" onclick="requestDeleteCurrentNote()"
+              class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-red-950/60 hover:bg-red-900/70 text-red-200 border border-red-500/40 text-xs font-semibold transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/></svg>
+              <span>מחיקה</span>
+            </button>
+
+            <a id="readerGithubLink" href="#" target="_blank" rel="noopener noreferrer" title="פתח ב-GitHub" aria-label="פתח ב-GitHub"
+              class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs transition">
+              <span class="hidden sm:inline">GitHub</span>
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/></svg>
             </a>
           </div>
         </div>
 
-        <!-- Reader Loading / Error -->
+        <!-- Reader Loading / Error / Success -->
         <div id="readerStatus" class="hidden text-xs rounded-xl p-3.5 border break-words"></div>
 
         <!-- Parsed Frontmatter Header -->
-        <div id="readerMeta" class="hidden bg-slate-950/80 border border-slate-800 rounded-xl p-4 space-y-2.5">
+        <div id="readerMeta" class="hidden bg-slate-950/85 border border-slate-800 rounded-xl p-4 space-y-2.5">
           <h2 id="readerTitle" class="text-lg sm:text-xl font-bold text-slate-50 leading-snug"></h2>
-          <div id="readerMetaDetails" class="flex flex-wrap items-center gap-2 text-xs text-slate-400"></div>
+          <div id="readerMetaDetails" class="flex flex-wrap items-center gap-2 text-xs text-slate-300"></div>
           <div id="readerTags" class="hidden flex flex-wrap gap-1.5 pt-0.5"></div>
+          <p id="readerPathBadge" class="text-[11px] font-mono text-slate-400 truncate pt-0.5" dir="ltr"></p>
+        </div>
+
+        <!-- Inline Markdown Editor Panel -->
+        <div id="readerEditPanel" class="hidden space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <label for="readerEditTextarea" class="text-xs font-semibold text-indigo-300">עריכת תוכן ה-Markdown (כולל Frontmatter)</label>
+            <span id="readerEditDirtyBadge" class="hidden text-[11px] text-amber-300">שינויים לא נשמרו</span>
+          </div>
+          <textarea id="readerEditTextarea" rows="16"
+            class="w-full bg-slate-950 border border-slate-700 rounded-xl p-3 text-sm text-slate-100 font-mono leading-relaxed focus:outline-none focus:border-indigo-500"></textarea>
+          <div class="flex items-center gap-2.5">
+            <button id="saveEditNoteBtn" type="button" onclick="saveEditedNote()"
+              class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-semibold text-sm transition flex items-center justify-center gap-2">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+              <span>שמור ל-GitHub</span>
+            </button>
+            <button id="cancelEditNoteBtn" type="button" onclick="cancelEditNote()"
+              class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-medium transition">
+              ביטול
+            </button>
+          </div>
         </div>
 
         <!-- Rendered RTL Markdown -->
@@ -426,61 +547,135 @@
 
   </main>
 
+  <!-- Fixed Bottom Navigation Bar (Mobile-First with safe-area-inset-bottom) -->
+  <nav id="bottomNav" aria-label="ניווט ראשי"
+    class="fixed bottom-0 inset-x-0 z-30 bg-slate-900/95 backdrop-blur-md border-t border-slate-800 safe-bottom-nav">
+    <div class="max-w-2xl mx-auto grid grid-cols-2 h-16 px-2">
+      <button id="tabBtnSave" type="button" onclick="switchTab('save')"
+        class="flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition text-indigo-400 font-semibold">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
+        </svg>
+        <span class="text-xs">שמירה חדשה</span>
+      </button>
+
+      <button id="tabBtnLibrary" type="button" onclick="switchTab('library')"
+        class="flex flex-col items-center justify-center gap-1 rounded-xl my-1 transition text-slate-400 hover:text-slate-200 font-medium">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/>
+          <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+        </svg>
+        <span class="text-xs">הספרייה שלי</span>
+      </button>
+    </div>
+  </nav>
+
   <!-- Settings Modal -->
-  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md p-5 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto">
-      <div class="flex items-center justify-between">
-        <h3 class="font-bold text-lg">הגדרות חיבור (נשמר רק במכשיר)</h3>
-        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-lg">✕</button>
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="settingsModalTitle" class="font-bold text-lg text-slate-50">הגדרות חיבור</h3>
+        <button type="button" onclick="closeSettings()" aria-label="סגור הגדרות"
+          class="w-9 h-9 rounded-full hover:bg-slate-800 text-slate-300 hover:text-white flex items-center justify-center transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        </button>
       </div>
 
-      <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-200 leading-relaxed">
-        🔒 <strong>הגנת פרטיות מובנית:</strong> האפליקציה מוודאת אוטומטית שמאגר היעד מוגדר כ-<strong>Private</strong> וחוסמת שמירה אם המאגר ציבורי.
+      <!-- Repo Privacy & Connection Status Card (moved from header) -->
+      <div id="settingsRepoStatusCard" class="rounded-xl p-3 border border-slate-700 bg-slate-950/90 space-y-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="repoStatusBadge" class="text-xs font-semibold text-slate-300 break-words">בודק חיבור למאגר...</span>
+          <button type="button" onclick="verifyRepoPrivacy()" class="text-[11px] text-indigo-300 hover:text-indigo-200 shrink-0 underline underline-offset-2">
+            בדוק שוב
+          </button>
+        </div>
+        <p id="settingsRepoNameLabel" class="text-[11px] font-mono text-slate-400 truncate" dir="ltr"></p>
+      </div>
+
+      <div class="bg-indigo-950/50 border border-indigo-500/30 rounded-xl p-3 text-xs text-indigo-200 leading-relaxed flex items-start gap-2">
+        <svg class="w-4 h-4 text-indigo-300 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        <span><strong>נשמר רק במכשיר:</strong> המפתחות נשמרים מקומית בלבד. האפליקציה מוודאת שהמאגר מוגדר כ-<strong>Private</strong> וחוסמת שינויים במאגר ציבורי.</span>
       </div>
 
       <div class="space-y-3 text-sm">
         <div>
-          <label for="cfgGeminiKey" class="block text-slate-300 mb-1">Gemini API Key</label>
+          <label for="cfgGeminiKey" class="block text-slate-200 mb-1">Gemini API Key</label>
           <input id="cfgGeminiKey" type="password" dir="ltr" placeholder="AIzaSy..." onchange="fetchAvailableGeminiModels(true)"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
           <div class="flex items-center justify-between mb-1">
-            <label for="cfgGeminiModel" class="text-slate-300">מודל Gemini</label>
+            <label for="cfgGeminiModel" class="text-slate-200">מודל Gemini</label>
             <button id="refreshModelsBtn" type="button" onclick="fetchAvailableGeminiModels(false)"
-              class="text-xs text-indigo-400 hover:text-indigo-300 disabled:opacity-50 transition">
-              🔄 טען מודלים מה-API
+              class="inline-flex items-center gap-1 text-xs text-indigo-300 hover:text-indigo-200 disabled:opacity-50 transition">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>
+              <span>טען מודלים מה-API</span>
             </button>
           </div>
           <select id="cfgGeminiModel" dir="ltr"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
             <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+            <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
             <option value="gemini-2.0-flash">gemini-2.0-flash</option>
           </select>
           <p id="modelsLoadStatus" class="hidden text-[11px] text-slate-400 mt-1 break-words"></p>
         </div>
 
         <div>
-          <label for="cfgGhToken" class="block text-slate-300 mb-1">GitHub Fine-Grained Token (PAT)</label>
-          <input id="cfgGhToken" type="password" dir="ltr" placeholder="github_pat_..." class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+          <label for="cfgGhToken" class="block text-slate-200 mb-1">GitHub Fine-Grained Token (PAT)</label>
+          <input id="cfgGhToken" type="password" dir="ltr" placeholder="github_pat_..."
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label for="cfgGhRepo" class="block text-slate-300 mb-1">מאגר היעד הפרטי (owner/repo)</label>
-          <input id="cfgGhRepo" type="text" dir="ltr" placeholder="username/my-second-brain" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+          <label for="cfgGhRepo" class="block text-slate-200 mb-1">מאגר היעד הפרטי (owner/repo)</label>
+          <input id="cfgGhRepo" type="text" dir="ltr" placeholder="username/my-second-brain"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
         </div>
 
         <div>
-          <label for="cfgGhBranch" class="block text-slate-300 mb-1">ענף (Branch)</label>
-          <input id="cfgGhBranch" type="text" dir="ltr" value="main" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs" />
+          <label for="cfgGhBranch" class="block text-slate-200 mb-1">ענף (Branch)</label>
+          <input id="cfgGhBranch" type="text" dir="ltr" value="main"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-indigo-500" />
         </div>
       </div>
 
       <div class="pt-2 flex gap-2">
-        <button onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-white text-sm transition">שמור ובדוק פרטיות</button>
-        <button onclick="closeSettings()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm transition">ביטול</button>
+        <button type="button" onclick="saveSettings()" class="flex-1 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 font-semibold text-white text-sm transition">שמור ובדוק פרטיות</button>
+        <button type="button" onclick="closeSettings()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm transition">ביטול</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal (Note & Folder) -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+    <div class="bg-slate-900 border border-red-500/40 rounded-2xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-red-950 border border-red-500/40 flex items-center justify-center text-red-400 shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+            <path d="M12 9v4"/>
+            <path d="M12 17h.01"/>
+          </svg>
+        </div>
+        <div class="min-w-0 space-y-1">
+          <h3 id="deleteModalTitle" class="font-bold text-base text-slate-50">אישור מחיקה</h3>
+          <p id="deleteModalMessage" class="text-xs sm:text-sm text-slate-300 leading-relaxed break-words"></p>
+        </div>
+      </div>
+
+      <div id="deleteModalProgress" class="hidden text-xs text-amber-300 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5"></div>
+
+      <div class="flex gap-2.5 pt-1">
+        <button id="confirmDeleteBtn" type="button" onclick="executePendingDelete()"
+          class="flex-1 py-2.5 px-3 rounded-xl bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white font-semibold text-sm transition">
+          מחק לצמיתות
+        </button>
+        <button id="cancelDeleteBtn" type="button" onclick="closeDeleteModal()"
+          class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 disabled:opacity-50 text-slate-200 border border-slate-700 text-sm font-medium transition">
+          בטל
+        </button>
       </div>
     </div>
   </div>
@@ -491,10 +686,47 @@
     const SHARE_CACHE_NAME = 'second-brain-share-v1';
     const SHARE_DATA_KEY = '/second-brain-app/_share-cache/data.json';
     const SHARE_IMAGE_KEY = '/second-brain-app/_share-cache/image';
+    const NOTE_META_CACHE_KEY = 'sb_note_meta_cache';
+    const META_HYDRATION_CONCURRENCY = 5;
+    const MAX_IMAGE_DIMENSION = 1600;
+    const IMAGE_JPEG_QUALITY = 0.82;
 
-    // --- State ---
+    // --- Inline Lucide SVG Helpers (100% Offline PWA Reliable) ---
+    const SVG_PATHS = {
+      copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+      check: '<polyline points="20 6 9 17 4 12"/>',
+      folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+      chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+      trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+      fileText: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+      link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+      mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+      square: '<rect width="14" height="14" x="5" y="5" rx="2"/>',
+      image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+      sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+      calendar: '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+      externalLink: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>',
+      inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+      search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>'
+    };
+
+    function createSvgIcon(name, className = 'w-4 h-4') {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round');
+      svg.setAttribute('stroke-linejoin', 'round');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.setAttribute('class', className);
+      svg.innerHTML = SVG_PATHS[name] || SVG_PATHS.fileText;
+      return svg;
+    }
+
+    // --- App State ---
     let currentTab = 'save';
-    let selectedImage = null; // { base64, mimeType, ext }
+    let selectedImage = null; // { base64, mimeType, ext, originalSize, compressedSize }
     let recordedAudio = null; // { base64, mimeType }
     let mediaRecorder = null;
     let audioChunks = [];
@@ -505,12 +737,26 @@
     let cachedGeminiModels = { apiKey: '', models: [] };
 
     // Library State
-    let libraryFiles = []; // [{ path, folder, name, sha }]
+    let allRepoBlobs = []; // [{ path, sha }] - all files in repo tree (for full folder deletion)
+    let libraryFiles = []; // [{ path, folder, name, sha, meta }]
     let libraryLoaded = false;
     let libraryNeedsRefresh = false;
+    let hydrationRunId = 0;
+    let folderOpenState = new Map(); // folderName -> boolean
+    let areAllFoldersExpanded = true;
+
+    // Reader & Editor State
     let currentOpenFilePath = '';
+    let currentOpenFileSha = '';
+    let currentOpenFileRawMarkdown = '';
+    let currentOpenFileTitle = '';
+    let isEditingNote = false;
     let activeReaderBlobUrls = [];
     const privateImageBlobCache = new Map(); // cacheKey -> Blob
+
+    // Delete Modal State
+    let pendingDeleteAction = null; // { type: 'note' | 'folder', path?, folder?, title?, sha?, files? }
+    let isDeletingNow = false;
 
     // --- PWA Service Worker Registration ---
     if ('serviceWorker' in navigator) {
@@ -529,6 +775,8 @@
       // Load shared payload from Android Web Share Target if opened with ?shared=1
       await handleSharedPayloadIfPresent();
 
+      autoResizeTextarea(document.getElementById('userInput'));
+
       if (!cfg.geminiKey || !cfg.ghToken || !cfg.ghRepo) {
         updateHeaderStatus('missing');
         openSettings();
@@ -537,14 +785,37 @@
       }
     });
 
-    // Detect URL while typing
-    document.getElementById('userInput').addEventListener('input', (e) => {
+    // Auto-grow textarea & detect URL while typing
+    const userInputEl = document.getElementById('userInput');
+    userInputEl.addEventListener('input', (e) => {
+      autoResizeTextarea(e.target);
       updateUrlBadge(e.target.value);
     });
 
+    document.getElementById('readerEditTextarea').addEventListener('input', () => {
+      updateEditDirtyIndicator();
+    });
+
+    function autoResizeTextarea(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      const next = Math.min(Math.max(el.scrollHeight, 108), 280);
+      el.style.height = `${next}px`;
+    }
+
     function updateUrlBadge(text) {
-      const hasUrl = /https?:\/\/[^\s]+/i.test(text || '');
+      const match = (text || '').match(/https?:\/\/[^\s]+/i);
+      const hasUrl = Boolean(match);
       document.getElementById('urlBadge').classList.toggle('hidden', !hasUrl);
+      const previewBox = document.getElementById('urlPreviewBox');
+      const previewText = document.getElementById('urlPreviewText');
+      if (hasUrl) {
+        previewText.textContent = match[0];
+        previewBox.classList.remove('hidden');
+      } else {
+        previewText.textContent = '';
+        previewBox.classList.add('hidden');
+      }
     }
 
     // Global Paste Listener for Screenshots (Ctrl+V)
@@ -560,16 +831,23 @@
       }
     });
 
-    // Escape key closes modal or reader
+    // Escape key priority: delete modal -> settings modal -> edit mode -> reader
     window.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape') return;
-      const settingsModal = document.getElementById('settingsModal');
-      if (!settingsModal.classList.contains('hidden')) {
+      if (!document.getElementById('deleteConfirmModal').classList.contains('hidden')) {
+        if (!isDeletingNow) closeDeleteModal();
+        return;
+      }
+      if (!document.getElementById('settingsModal').classList.contains('hidden')) {
         closeSettings();
         return;
       }
       if (currentTab === 'library' && !document.getElementById('libraryReaderView').classList.contains('hidden')) {
-        closeReader();
+        if (isEditingNote) {
+          cancelEditNote();
+        } else {
+          closeReader();
+        }
       }
     });
 
@@ -613,6 +891,7 @@
             if (combined) {
               const inputEl = document.getElementById('userInput');
               inputEl.value = combined;
+              autoResizeTextarea(inputEl);
               updateUrlBadge(combined);
               loadedAnything = true;
             }
@@ -629,14 +908,14 @@
               try { fileName = decodeURIComponent(rawName); } catch { fileName = rawName; }
             }
             const file = new File([blob], fileName, { type: mimeType });
-            loadImageFile(file);
+            await loadImageFile(file);
             loadedAnything = true;
           }
         }
 
         if (loadedAnything) {
           switchTab('save');
-          setStatus('📲 תוכן ששותף מהמכשיר נטען אוטומטית — מוכן לניתוח ושמירה!', 'info');
+          setStatus('תוכן ששותף מהמכשיר נטען אוטומטית — מוכן לניתוח ושמירה.', 'info');
         }
       } catch (err) {
         console.warn('Failed reading shared content from cache:', err);
@@ -650,16 +929,23 @@
       }
     }
 
-    // --- Tab Switching ---
+    // --- Tab Switching (Bottom Nav) ---
     function switchTab(tab) {
+      if (tab !== 'library' && isEditingNote && hasUnsavedEditChanges()) {
+        if (!confirm('יש שינויים שלא נשמרו בעריכת הפתק. לעבור מסך ולבטל אותם?')) {
+          return;
+        }
+        exitEditMode();
+      }
+
       currentTab = tab;
       const saveView = document.getElementById('saveTabView');
       const libraryView = document.getElementById('libraryTabView');
       const btnSave = document.getElementById('tabBtnSave');
       const btnLibrary = document.getElementById('tabBtnLibrary');
 
-      const activeClasses = ['bg-indigo-600', 'text-white', 'shadow-md', 'shadow-indigo-600/20', 'font-semibold'];
-      const inactiveClasses = ['text-slate-400', 'hover:text-slate-200', 'hover:bg-slate-900', 'font-medium'];
+      const activeClasses = ['text-indigo-400', 'bg-indigo-500/10', 'font-semibold'];
+      const inactiveClasses = ['text-slate-400', 'hover:text-slate-200', 'font-medium'];
 
       if (tab === 'library') {
         saveView.classList.add('hidden');
@@ -667,8 +953,10 @@
 
         btnLibrary.classList.remove(...inactiveClasses);
         btnLibrary.classList.add(...activeClasses);
+        btnLibrary.setAttribute('aria-current', 'page');
         btnSave.classList.remove(...activeClasses);
         btnSave.classList.add(...inactiveClasses);
+        btnSave.removeAttribute('aria-current');
 
         if (!libraryLoaded || libraryNeedsRefresh) {
           loadLibraryFiles(false);
@@ -679,12 +967,14 @@
 
         btnSave.classList.remove(...inactiveClasses);
         btnSave.classList.add(...activeClasses);
+        btnSave.setAttribute('aria-current', 'page');
         btnLibrary.classList.remove(...activeClasses);
         btnLibrary.classList.add(...inactiveClasses);
+        btnLibrary.removeAttribute('aria-current');
       }
     }
 
-    // --- Config Helpers ---
+    // --- Config Helpers (Exact localStorage keys preserved) ---
     function getConfig() {
       const geminiModel = (localStorage.getItem('sb_gemini_model') || '').trim();
       return {
@@ -716,6 +1006,7 @@
       document.getElementById('cfgGhToken').value = cfg.ghToken;
       document.getElementById('cfgGhRepo').value = cfg.ghRepo;
       document.getElementById('cfgGhBranch').value = cfg.ghBranch;
+      document.getElementById('settingsRepoNameLabel').textContent = cfg.ghRepo ? `${cfg.ghRepo} (${cfg.ghBranch})` : 'לא הוגדר מאגר';
       document.getElementById('modelsLoadStatus').classList.add('hidden');
       document.getElementById('settingsModal').classList.remove('hidden');
       if (cfg.geminiKey) {
@@ -774,7 +1065,7 @@
     function isEligibleFallbackModel(modelId) {
       const id = (modelId || '').toLowerCase();
       if (!id.startsWith('gemini-') || !id.includes('flash')) return false;
-      if (/(?:^|[-_])pro(?:$|[-_])|tts|image|embedding|embed/i.test(id)) return false;
+      if (/(?:^|[-_])pro(?:$|[-_])|tts|image|embedding|embed|live|audio|thinking/i.test(id)) return false;
       return true;
     }
 
@@ -800,25 +1091,30 @@
       const a = parseGeminiFlashSortKey(aId);
       const b = parseGeminiFlashSortKey(bId);
 
-      // Regular flash models first, flash-lite last
+      // Regular flash models first, flash-lite after
       if (a.isLite !== b.isLite) return a.isLite ? 1 : -1;
+      // Stable over preview/exp first for reliability
+      if (a.stability !== b.stability) return a.stability - b.stability;
       // Newest version to oldest
       if (a.major !== b.major) return b.major - a.major;
       if (a.minor !== b.minor) return b.minor - a.minor;
-      // Prefer stable over preview/experimental within same version
-      if (a.stability !== b.stability) return a.stability - b.stability;
       if (a.isBase !== b.isBase) return a.isBase ? -1 : 1;
       return b.id.localeCompare(a.id, undefined, { numeric: true });
     }
 
     async function getFallbackGeminiModels(apiKey, excludeModelId = '') {
       const normalizedExclude = (excludeModelId || '').trim().replace(/^models\//, '').toLowerCase();
+      const staticDefaults = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
       let modelIds = [];
       try {
         const available = await fetchGenerateContentModels(apiKey, false);
         modelIds = available.map((m) => m.id);
       } catch {
-        modelIds = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash-lite'];
+        modelIds = [...staticDefaults];
+      }
+
+      if (modelIds.length === 0) {
+        modelIds = [...staticDefaults];
       }
 
       const seen = new Set();
@@ -843,7 +1139,7 @@
       if (!apiKey) {
         if (!silent) {
           statusEl.textContent = 'הזן תחילה Gemini API Key כדי לטעון את רשימת המודלים.';
-          statusEl.className = 'text-[11px] text-amber-400 mt-1 break-words';
+          statusEl.className = 'text-[11px] text-amber-300 mt-1 break-words';
         }
         return;
       }
@@ -861,7 +1157,6 @@
           throw new Error('לא נמצאו מודלים התומכים ב-generateContent');
         }
 
-        // Sort so modern gemini flash/pro models appear cleanly near the top
         models.sort((a, b) => {
           const aGem = a.id.startsWith('gemini-') ? 0 : 1;
           const bGem = b.id.startsWith('gemini-') ? 0 : 1;
@@ -890,7 +1185,7 @@
           selectEl.value = preferred.id;
         }
 
-        statusEl.textContent = `✓ נטענו ${models.length} מודלים התומכים ב-generateContent.`;
+        statusEl.textContent = `נטענו ${models.length} מודלים התומכים ב-generateContent.`;
         statusEl.className = 'text-[11px] text-emerald-400 mt-1 break-words';
       } catch (err) {
         if (!silent) {
@@ -921,6 +1216,7 @@
         libraryLoaded = false;
         libraryNeedsRefresh = true;
         privateImageBlobCache.clear();
+        folderOpenState.clear();
         closeReader();
       }
 
@@ -933,26 +1229,61 @@
     }
 
     function updateHeaderStatus(state, repoName = '') {
-      const badge = document.getElementById('repoStatusBadge');
+      const dot = document.getElementById('headerStatusDot');
+      const shortText = document.getElementById('headerStatusShort');
+      const headerBtn = document.getElementById('headerStatusBtn');
+      const settingsBadge = document.getElementById('repoStatusBadge');
+      const settingsCard = document.getElementById('settingsRepoStatusCard');
+      const settingsRepoLabel = document.getElementById('settingsRepoNameLabel');
       const alertBanner = document.getElementById('publicRepoAlert');
+      const cfg = getConfig();
+
       alertBanner.classList.add('hidden');
+      settingsRepoLabel.textContent = (repoName || cfg.ghRepo)
+        ? `${repoName || cfg.ghRepo} (${cfg.ghBranch})`
+        : 'לא הוגדר מאגר';
 
       if (state === 'checking') {
-        badge.textContent = 'בודק שהמאגר פרטי...';
-        badge.className = 'text-xs text-slate-400 truncate';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400 animate-pulse';
+        shortText.textContent = 'בודק';
+        shortText.className = 'text-[11px] font-medium text-slate-300';
+        headerBtn.title = 'בודק שהמאגר פרטי...';
+        settingsBadge.textContent = 'בודק שהמאגר פרטי...';
+        settingsBadge.className = 'text-xs font-semibold text-slate-300';
+        settingsCard.className = 'rounded-xl p-3 border border-slate-700 bg-slate-950/90 space-y-1';
       } else if (state === 'private') {
-        badge.textContent = `🔒 פרטי ומאובטח: ${repoName}`;
-        badge.className = 'text-xs text-emerald-400 truncate';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        shortText.textContent = 'מסונכרן';
+        shortText.className = 'text-[11px] font-medium text-emerald-300';
+        headerBtn.title = `פרטי ומאובטח: ${repoName}`;
+        settingsBadge.textContent = 'פרטי ומאובטח (Private)';
+        settingsBadge.className = 'text-xs font-semibold text-emerald-400';
+        settingsCard.className = 'rounded-xl p-3 border border-emerald-500/35 bg-emerald-950/25 space-y-1';
       } else if (state === 'public') {
-        badge.textContent = `🚨 מאגר ציבורי (חסום לשמירה): ${repoName}`;
-        badge.className = 'text-xs text-red-400 font-semibold truncate';
+        dot.className = 'w-2 h-2 rounded-full bg-red-500 animate-pulse';
+        shortText.textContent = 'ציבורי!';
+        shortText.className = 'text-[11px] font-semibold text-red-300';
+        headerBtn.title = `מאגר ציבורי (חסום לשמירה): ${repoName}`;
+        settingsBadge.textContent = 'מאגר ציבורי — חסום לשמירה';
+        settingsBadge.className = 'text-xs font-semibold text-red-400';
+        settingsCard.className = 'rounded-xl p-3 border border-red-500/50 bg-red-950/35 space-y-1';
         alertBanner.classList.remove('hidden');
       } else if (state === 'error') {
-        badge.textContent = '⚠️ שגיאת גישה למאגר (בדוק טוקן/שם)';
-        badge.className = 'text-xs text-amber-400 truncate';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        shortText.textContent = 'שגיאה';
+        shortText.className = 'text-[11px] font-medium text-amber-300';
+        headerBtn.title = 'שגיאת גישה למאגר (בדוק טוקן או שם מאגר)';
+        settingsBadge.textContent = 'שגיאת גישה למאגר (בדוק טוקן/שם)';
+        settingsBadge.className = 'text-xs font-semibold text-amber-300';
+        settingsCard.className = 'rounded-xl p-3 border border-amber-500/40 bg-amber-950/25 space-y-1';
       } else {
-        badge.textContent = 'נדרשת הגדרת מפתחות';
-        badge.className = 'text-xs text-amber-400 truncate';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        shortText.textContent = 'הגדרות';
+        shortText.className = 'text-[11px] font-medium text-amber-300';
+        headerBtn.title = 'נדרשת הגדרת מפתחות';
+        settingsBadge.textContent = 'נדרשת הגדרת מפתחות';
+        settingsBadge.className = 'text-xs font-semibold text-amber-300';
+        settingsCard.className = 'rounded-xl p-3 border border-amber-500/40 bg-amber-950/25 space-y-1';
       }
     }
 
@@ -965,17 +1296,18 @@
         return false;
       }
 
-      updateHeaderStatus('checking');
+      updateHeaderStatus('checking', cfg.ghRepo);
       try {
         const res = await fetch(`https://api.github.com/repos/${cfg.ghRepo}`, {
           headers: {
             Authorization: `Bearer ${cfg.ghToken}`,
             Accept: 'application/vnd.github+json'
-          }
+          },
+          cache: 'no-store'
         });
         if (!res.ok) {
           isRepoVerifiedPrivate = false;
-          updateHeaderStatus('error');
+          updateHeaderStatus('error', cfg.ghRepo);
           return false;
         }
         const repoData = await res.json();
@@ -990,50 +1322,162 @@
         }
       } catch {
         isRepoVerifiedPrivate = false;
-        updateHeaderStatus('error');
+        updateHeaderStatus('error', cfg.ghRepo);
         return false;
       }
     }
 
-    // --- Image Handling ---
+    async function ensurePrivateRepoBeforeWrite() {
+      if (isRepoVerifiedPrivate) return true;
+      return await verifyRepoPrivacy();
+    }
+
+    // --- Client-Side Image Compression & Handling ---
+    function formatFileSizeKB(bytes) {
+      if (!bytes || bytes <= 0) return '';
+      if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('שגיאה בקריאת קובץ התמונה'));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function compressImageFile(file) {
+      const origType = file.type || 'image/png';
+      const origSize = file.size || 0;
+
+      // Skip canvas compression for SVG or GIF
+      if (origType === 'image/svg+xml' || origType === 'image/gif') {
+        const dataUrl = await readFileAsDataUrl(file);
+        const base64 = dataUrl.split(',')[1];
+        const ext = origType === 'image/svg+xml' ? 'svg' : 'gif';
+        return { dataUrl, base64, mimeType: origType, ext, originalSize: origSize, compressedSize: origSize };
+      }
+
+      try {
+        const objectUrl = URL.createObjectURL(file);
+        try {
+          const img = await new Promise((resolve, reject) => {
+            const el = new Image();
+            el.onload = () => resolve(el);
+            el.onerror = () => reject(new Error('Image decode failed'));
+            el.src = objectUrl;
+          });
+
+          let targetW = img.naturalWidth || img.width;
+          let targetH = img.naturalHeight || img.height;
+
+          if (targetW > MAX_IMAGE_DIMENSION || targetH > MAX_IMAGE_DIMENSION) {
+            if (targetW >= targetH) {
+              targetH = Math.round((targetH * MAX_IMAGE_DIMENSION) / targetW);
+              targetW = MAX_IMAGE_DIMENSION;
+            } else {
+              targetW = Math.round((targetW * MAX_IMAGE_DIMENSION) / targetH);
+              targetH = MAX_IMAGE_DIMENSION;
+            }
+          }
+
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, targetW);
+          canvas.height = Math.max(1, targetH);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const compressedDataUrl = canvas.toDataURL('image/jpeg', IMAGE_JPEG_QUALITY);
+          const compressedBase64 = compressedDataUrl.split(',')[1];
+          const compressedSize = Math.round((compressedBase64.length * 3) / 4);
+
+          const wasResized = targetW < (img.naturalWidth || targetW) || targetH < (img.naturalHeight || targetH);
+          if (!wasResized && origSize > 0 && compressedSize >= origSize) {
+            const origDataUrl = await readFileAsDataUrl(file);
+            const origBase64 = origDataUrl.split(',')[1];
+            const ext = origType.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') || 'png';
+            return { dataUrl: origDataUrl, base64: origBase64, mimeType: origType, ext, originalSize: origSize, compressedSize: origSize };
+          }
+
+          return {
+            dataUrl: compressedDataUrl,
+            base64: compressedBase64,
+            mimeType: 'image/jpeg',
+            ext: 'jpg',
+            originalSize: origSize,
+            compressedSize
+          };
+        } finally {
+          URL.revokeObjectURL(objectUrl);
+        }
+      } catch {
+        const dataUrl = await readFileAsDataUrl(file);
+        const base64 = dataUrl.split(',')[1];
+        const ext = origType.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') || 'png';
+        return { dataUrl, base64, mimeType: origType, ext, originalSize: origSize, compressedSize: origSize };
+      }
+    }
+
     function handleImageSelect(e) {
       const file = e.target.files?.[0];
       if (file) loadImageFile(file);
     }
 
-    function loadImageFile(file) {
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result;
-        const base64 = dataUrl.split(',')[1];
-        const mimeType = file.type || 'image/png';
-        const ext = mimeType.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') || 'png';
-        selectedImage = { base64, mimeType, ext };
-        document.getElementById('imagePreview').src = dataUrl;
+    async function loadImageFile(file) {
+      try {
+        const result = await compressImageFile(file);
+        selectedImage = {
+          base64: result.base64,
+          mimeType: result.mimeType,
+          ext: result.ext,
+          originalSize: result.originalSize,
+          compressedSize: result.compressedSize
+        };
+        document.getElementById('imagePreview').src = result.dataUrl;
+        const sizeEl = document.getElementById('imageSizeInfo');
+        if (result.originalSize && result.compressedSize && result.compressedSize < result.originalSize) {
+          sizeEl.textContent = `נדחס: ${formatFileSizeKB(result.originalSize)} ← ${formatFileSizeKB(result.compressedSize)}`;
+        } else if (result.compressedSize) {
+          sizeEl.textContent = `גודל תמונה: ${formatFileSizeKB(result.compressedSize)}`;
+        } else {
+          sizeEl.textContent = '';
+        }
         document.getElementById('imagePreviewBox').classList.remove('hidden');
-      };
-      reader.readAsDataURL(file);
+      } catch (err) {
+        setStatus(`שגיאה בטעינת התמונה: ${err.message}`, 'error');
+      }
     }
 
     function clearImage() {
       selectedImage = null;
       document.getElementById('imageInput').value = '';
+      document.getElementById('imageSizeInfo').textContent = '';
       document.getElementById('imagePreviewBox').classList.add('hidden');
     }
 
     // --- Audio Recording ---
+    function setRecordIconSvg(iconName) {
+      const iconContainer = document.getElementById('recordIcon');
+      iconContainer.innerHTML = '';
+      iconContainer.appendChild(createSvgIcon(iconName, 'w-4 h-4'));
+    }
+
     async function toggleRecording() {
       const btn = document.getElementById('recordBtn');
       const text = document.getElementById('recordText');
-      const icon = document.getElementById('recordIcon');
 
       if (mediaRecorder && mediaRecorder.state === 'recording') {
         mediaRecorder.stop();
         clearInterval(recordTimer);
-        btn.classList.remove('bg-red-600', 'border-red-500', 'pulse-ring');
-        btn.classList.add('bg-slate-800', 'border-slate-700');
-        icon.textContent = '🎙️';
-        text.textContent = 'הקלטת הודעה';
+        btn.classList.remove('bg-red-600', 'border-red-500', 'pulse-ring', 'text-white');
+        btn.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-100');
+        document.getElementById('recordIcon').className = 'inline-flex items-center justify-center shrink-0 text-indigo-300';
+        setRecordIconSvg('mic');
+        text.textContent = 'הקלטה';
         return;
       }
 
@@ -1064,9 +1508,10 @@
         };
 
         mediaRecorder.start();
-        btn.classList.remove('bg-slate-800', 'border-slate-700');
-        btn.classList.add('bg-red-600', 'border-red-500', 'pulse-ring');
-        icon.textContent = '⏹️';
+        btn.classList.remove('bg-slate-800', 'border-slate-700', 'text-slate-100');
+        btn.classList.add('bg-red-600', 'border-red-500', 'pulse-ring', 'text-white');
+        document.getElementById('recordIcon').className = 'inline-flex items-center justify-center shrink-0 text-white';
+        setRecordIconSvg('square');
         text.textContent = 'עצור (00:00)';
 
         recordTimer = setInterval(() => {
@@ -1089,9 +1534,16 @@
     // --- UI Status Helpers ---
     function setStatus(msg, type = 'info') {
       const box = document.getElementById('statusBox');
-      box.classList.remove('hidden', 'bg-slate-800', 'border-slate-700', 'text-slate-200', 'bg-red-950/60', 'border-red-500/40', 'text-red-300');
+      box.classList.remove(
+        'hidden',
+        'bg-slate-800', 'border-slate-700', 'text-slate-200',
+        'bg-red-950/60', 'border-red-500/40', 'text-red-200',
+        'bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200'
+      );
       if (type === 'error') {
-        box.classList.add('bg-red-950/60', 'border-red-500/40', 'text-red-300');
+        box.classList.add('bg-red-950/60', 'border-red-500/40', 'text-red-200');
+      } else if (type === 'success') {
+        box.classList.add('bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200');
       } else {
         box.classList.add('bg-slate-800', 'border-slate-700', 'text-slate-200');
       }
@@ -1104,15 +1556,23 @@
 
     function setBoxStatus(elementId, msg, type = 'info') {
       const box = document.getElementById(elementId);
+      if (!box) return;
       if (!msg) {
         box.classList.add('hidden');
         return;
       }
-      box.classList.remove('hidden', 'bg-slate-900', 'border-slate-700', 'text-slate-300', 'bg-red-950/60', 'border-red-500/40', 'text-red-300');
+      box.classList.remove(
+        'hidden',
+        'bg-slate-900', 'border-slate-700', 'text-slate-200',
+        'bg-red-950/60', 'border-red-500/40', 'text-red-200',
+        'bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200'
+      );
       if (type === 'error') {
-        box.classList.add('bg-red-950/60', 'border-red-500/40', 'text-red-300');
+        box.classList.add('bg-red-950/60', 'border-red-500/40', 'text-red-200');
+      } else if (type === 'success') {
+        box.classList.add('bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200');
       } else {
-        box.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-300');
+        box.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-200');
       }
       box.textContent = msg;
     }
@@ -1191,10 +1651,79 @@
       return map[ext] || 'image/png';
     }
 
+    // --- Smart localStorage Metadata Cache (Keyed by repo:branch:path, validated by SHA) ---
+    function loadMetaCacheMap() {
+      try {
+        const raw = localStorage.getItem(NOTE_META_CACHE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveMetaCacheMap(map) {
+      try {
+        localStorage.setItem(NOTE_META_CACHE_KEY, JSON.stringify(map));
+      } catch {
+        // Ignore quota errors gracefully
+      }
+    }
+
+    function buildMetaCacheKey(cfg, path) {
+      return `${cfg.ghRepo}:${cfg.ghBranch}:${path}`;
+    }
+
+    function setCachedNoteMeta(cfg, path, sha, meta) {
+      const map = loadMetaCacheMap();
+      map[buildMetaCacheKey(cfg, path)] = {
+        sha,
+        title: meta.title || '',
+        date: meta.date || '',
+        source: meta.source || '',
+        tags: Array.isArray(meta.tags) ? meta.tags : [],
+        hasFrontmatter: Boolean(meta.hasFrontmatter),
+        hasPrompt: Boolean(meta.hasPrompt),
+        hasImage: Boolean(meta.hasImage)
+      };
+      saveMetaCacheMap(map);
+    }
+
+    function deleteCachedNoteMeta(cfg, paths) {
+      const map = loadMetaCacheMap();
+      let changed = false;
+      for (const p of paths) {
+        const key = buildMetaCacheKey(cfg, p);
+        if (key in map) {
+          delete map[key];
+          changed = true;
+        }
+      }
+      if (changed) saveMetaCacheMap(map);
+    }
+
+    function pruneMetaCacheForRepo(cfg, validPathSet) {
+      const map = loadMetaCacheMap();
+      const prefix = `${cfg.ghRepo}:${cfg.ghBranch}:`;
+      let changed = false;
+      for (const key of Object.keys(map)) {
+        if (key.startsWith(prefix)) {
+          const path = key.slice(prefix.length);
+          if (!validPathSet.has(path)) {
+            delete map[key];
+            changed = true;
+          }
+        }
+      }
+      if (changed) saveMetaCacheMap(map);
+    }
+
     // --- GitHub & Jina Helpers ---
     async function fetchExistingFolders(cfg) {
       const res = await fetch(`https://api.github.com/repos/${cfg.ghRepo}/contents?ref=${encodeURIComponent(cfg.ghBranch)}`, {
-        headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' }
+        headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' },
+        cache: 'no-store'
       });
       if (res.status === 404) return [];
       if (!res.ok) throw new Error(`שגיאה בקריאת המאגר מ-GitHub (${res.status})`);
@@ -1222,7 +1751,35 @@
       }
     }
 
-    // --- Step 1: Analyze with Gemini ---
+    function parseGeminiJsonResponse(gemData) {
+      const parts = gemData?.candidates?.[0]?.content?.parts || [];
+      const rawText = parts.map((p) => p.text || '').join('').trim();
+      if (!rawText) {
+        throw new Error('תשובה ריקה מ-Gemini');
+      }
+
+      let cleaned = rawText.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim();
+      try {
+        const parsed = JSON.parse(cleaned);
+        if (!parsed || typeof parsed !== 'object' || !parsed.markdown_content) {
+          throw new Error('חסרים שדות חובה בתגובת ה-JSON');
+        }
+        return parsed;
+      } catch {
+        const firstBrace = cleaned.indexOf('{');
+        const lastBrace = cleaned.lastIndexOf('}');
+        if (firstBrace !== -1 && lastBrace > firstBrace) {
+          const slice = cleaned.slice(firstBrace, lastBrace + 1);
+          const parsed = JSON.parse(slice);
+          if (parsed && typeof parsed === 'object' && parsed.markdown_content) {
+            return parsed;
+          }
+        }
+        throw new Error('תשובת JSON לא תקינה מ-Gemini');
+      }
+    }
+
+    // --- Step 1: Analyze with Gemini (Timeout + Smart Expanded Fallback) ---
     async function analyzeContent() {
       const cfg = getConfig();
       if (!cfg.geminiKey || !cfg.ghToken || !cfg.ghRepo) {
@@ -1232,7 +1789,7 @@
 
       const rawText = document.getElementById('userInput').value.trim();
       if (!rawText && !selectedImage && !recordedAudio) {
-        setStatus('הזן טקסט/לינק, צרף צילום מסך או הקלט הודעה לפני הניתוח.', 'error');
+        setStatus('הזן טקסט/לינק, צרף תמונה או הקלט הודעה לפני הניתוח.', 'error');
         return;
       }
 
@@ -1261,7 +1818,8 @@
           }
         }
 
-        setStatus('3/3 שולח ל-Gemini למיון, סיכום וניסוח Markdown...');
+        const primaryModel = (cfg.geminiModel || DEFAULT_GEMINI_MODEL).trim().replace(/^models\//, '') || DEFAULT_GEMINI_MODEL;
+        setStatus(`3/3 שולח ל-Gemini (${primaryModel}) למיון, סיכום וניסוח Markdown...`);
         const today = new Date().toISOString().split('T')[0];
 
         const systemPrompt = `אתה ספרן דיגיטלי ומנהל ידע אישי (Second Brain).
@@ -1273,16 +1831,17 @@
 2. פתח תיקייה חדשה באנגלית בלבד (אותיות קטנות ומקפים, למשל "ai-tools" או "home-networking") רק אם אין תיקייה מתאימה.
 3. אם מצורפת הקלטה קולית — תמלל אותה, נקה חזרות וגמגומים, ונסח ממנה מדריך טכני מסודר וברור בעברית.
 4. אם מצורף צילום מסך — חלץ ממנו את המידע החשוב (שגיאות, הגדרות, קוד או פוסט) ונסח הסבר ברור.
-5. אם מדובר בקישור — סכם את עיקרי הדברים בנקודות מפתח וכלול את הקישור המקורי.
+5. אם מדובר בקישור — סכם את עיקרי הדברים בנקודות מפתח וכלול את הקישור המקורי בשדה source ב-Frontmatter ובגוף הפתק.
 6. כתוב את הקובץ בפורמט Markdown נקי בעברית, הכולל YAML Frontmatter בראשו (title, date, tags, source).
+   - השדה title (גם ב-JSON וגם ב-YAML Frontmatter) חייב להיות משפט עברי קצר, טבעי ותכליתי בשורה אחת (עד 8 מילים) שמסביר מיד במבט ראשון מה יש בפתק — למשל: "פרומפט לתמונה שלי כמיני", "לינק לסגנונות של תמונות", "פתרון סנכרון שעון GTR עם סמסונג".
 7. בכל פעם שהתוכן כולל פרומפט (Prompt) ל-AI — בין אם הוקלד, הועתק או חולץ מצילום מסך — חובה לעטוף את נוסח הפרומפט המלא בתוך בלוק קוד מסומן בשלושה גרשיים הפוכים (\`\`\`) בשורות נפרדות תחת כותרת ברורה (למשל "## הפרומפט"), ולא כציטוט (>) או טקסט רגיל, כדי שיופיע עבורו כפתור העתקה אוטומטי בתצוגת הקריאה.
 8. החזר אך ורק אובייקט JSON תקין במבנה הבא:
 {
   "folder": "folder-name",
   "is_new_folder": true,
   "filename": "descriptive-english-slug.md",
-  "title": "כותרת בעברית",
-  "markdown_content": "---\\ntitle: ...\\ndate: ${today}\\ntags: [...]\\n---\\n\\n# כותרת..."
+  "title": "משפט עברי קצר ותכליתי (עד 8 מילים)",
+  "markdown_content": "---\\ntitle: ...\\ndate: ${today}\\ntags: [...]\\nsource: ...\\n---\\n\\n# כותרת..."
 }`;
 
         const parts = [{ text: systemPrompt }];
@@ -1296,82 +1855,115 @@
           parts.push({ inlineData: { mimeType: recordedAudio.mimeType, data: recordedAudio.base64 } });
         }
 
-        const primaryModel = (cfg.geminiModel || DEFAULT_GEMINI_MODEL).trim().replace(/^models\//, '') || DEFAULT_GEMINI_MODEL;
         const requestBody = JSON.stringify({
           contents: [{ role: 'user', parts }],
           generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
         });
 
+        const timeoutMs = (selectedImage || recordedAudio) ? 35000 : 25000;
         const modelsToTry = [primaryModel];
         let fallbackLoaded = false;
-        let gemData = null;
+        let parsed = null;
         let lastError = null;
+
+        async function loadFallbacksIfNeeded() {
+          if (fallbackLoaded) return;
+          fallbackLoaded = true;
+          const fallbackModels = await getFallbackGeminiModels(cfg.geminiKey, primaryModel);
+          for (const fbModel of fallbackModels) {
+            if (!modelsToTry.includes(fbModel)) {
+              modelsToTry.push(fbModel);
+            }
+          }
+        }
 
         for (let i = 0; i < modelsToTry.length; i++) {
           const currentModel = modelsToTry[i];
           if (i > 0) {
-            setStatus(`עובר למודל גיבוי... (${currentModel})`);
+            setStatus(`עובר למודל גיבוי (${currentModel})...`);
           }
 
-          const gemRes = await fetch(
-            `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(currentModel)}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: requestBody
-            }
-          );
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
-          if (!gemRes.ok) {
-            const errText = await gemRes.text();
-            if (gemRes.status === 429 || gemRes.status === 503) {
-              lastError = new Error(`שגיאת Gemini (${gemRes.status}) במודל ${currentModel}: ${errText}`);
-              setStatus('עובר למודל גיבוי...');
-
-              if (!fallbackLoaded) {
-                fallbackLoaded = true;
-                const fallbackModels = await getFallbackGeminiModels(cfg.geminiKey, primaryModel);
-                for (const fbModel of fallbackModels) {
-                  if (!modelsToTry.includes(fbModel)) {
-                    modelsToTry.push(fbModel);
-                  }
-                }
+          try {
+            const gemRes = await fetch(
+              `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(currentModel)}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`,
+              {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: requestBody,
+                signal: controller.signal
               }
+            );
+            clearTimeout(timeoutId);
 
-              if (i + 1 < modelsToTry.length) {
-                continue;
+            if (!gemRes.ok) {
+              const errText = await gemRes.text().catch(() => '');
+              const shouldFallback = [404, 429, 500, 502, 503, 504].includes(gemRes.status);
+              lastError = new Error(`שגיאת Gemini (${gemRes.status}) במודל ${currentModel}: ${errText.slice(0, 180)}`);
+
+              if (shouldFallback) {
+                await loadFallbacksIfNeeded();
+                if (i + 1 < modelsToTry.length) {
+                  setStatus(`המודל ${currentModel} החזיר שגיאה (${gemRes.status}) — עובר למודל גיבוי...`);
+                  continue;
+                }
               }
               throw lastError;
             }
 
-            throw new Error(`שגיאת Gemini (${gemRes.status}): ${errText}`);
+            const gemData = await gemRes.json();
+            try {
+              parsed = parseGeminiJsonResponse(gemData);
+              break;
+            } catch (parseErr) {
+              lastError = new Error(`תגובת ${currentModel} לא הייתה JSON תקין (${parseErr.message})`);
+              await loadFallbacksIfNeeded();
+              if (i + 1 < modelsToTry.length) {
+                setStatus(`המודל ${currentModel} החזיר פורמט לא תקין — מנסה מודל גיבוי...`);
+                continue;
+              }
+              throw lastError;
+            }
+          } catch (fetchErr) {
+            clearTimeout(timeoutId);
+            const isTimeout = fetchErr?.name === 'AbortError';
+            const isNetworkError = fetchErr instanceof TypeError;
+
+            if (isTimeout || isNetworkError) {
+              lastError = new Error(
+                isTimeout
+                  ? `המודל ${currentModel} לא הגיב תוך ${Math.round(timeoutMs / 1000)} שניות (Timeout)`
+                  : `שגיאת רשת מול המודל ${currentModel}: ${fetchErr.message}`
+              );
+              await loadFallbacksIfNeeded();
+              if (i + 1 < modelsToTry.length) {
+                setStatus(`${lastError.message} — עובר למודל גיבוי...`);
+                continue;
+              }
+              throw lastError;
+            }
+            throw fetchErr;
           }
-
-          gemData = await gemRes.json();
-          break;
         }
 
-        if (!gemData) {
-          throw lastError || new Error('שגיאת Gemini: לא התקבלה תשובה מאף מודל זמין.');
+        if (!parsed) {
+          throw lastError || new Error('שגיאת Gemini: לא התקבלה תשובה תקינה מאף מודל זמין.');
         }
-
-        let jsonStr = gemData.candidates?.[0]?.content?.parts?.[0]?.text || '';
-        jsonStr = jsonStr.replace(/^```json\s*|\s*```$/g, '').trim();
-        const parsed = JSON.parse(jsonStr);
 
         // Populate preview
-        document.getElementById('resFolder').value = parsed.folder || 'general';
-        document.getElementById('resFilename').value = (parsed.filename || `note-${Date.now()}.md`).endsWith('.md')
-          ? parsed.filename
-          : `${parsed.filename}.md`;
+        document.getElementById('resFolder').value = (parsed.folder || 'general').trim().replace(/^\/|\/$/g, '');
+        const rawFilename = (parsed.filename || `note-${Date.now()}.md`).trim();
+        document.getElementById('resFilename').value = rawFilename.endsWith('.md') ? rawFilename : `${rawFilename}.md`;
         document.getElementById('resMarkdown').value = parsed.markdown_content || '';
 
-        const isNew = parsed.is_new_folder || !folders.includes(parsed.folder);
+        const isNew = parsed.is_new_folder || !folders.includes(document.getElementById('resFolder').value);
         const badge = document.getElementById('folderTypeBadge');
-        badge.textContent = isNew ? '🆕 תיקייה חדשה תיפתח' : '📂 תיקייה קיימת';
+        badge.textContent = isNew ? 'תיקייה חדשה תיפתח' : 'תיקייה קיימת';
         badge.className = isNew
-          ? 'text-xs px-2.5 py-1 rounded-full font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30'
-          : 'text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30';
+          ? 'text-xs px-2.5 py-1 rounded-full font-medium bg-amber-500/15 text-amber-300 border border-amber-500/35 shrink-0'
+          : 'text-xs px-2.5 py-1 rounded-full font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/35 shrink-0';
 
         hideStatus();
         document.getElementById('resultSection').classList.remove('hidden');
@@ -1384,16 +1976,19 @@
     }
 
     // --- Step 2: Save to GitHub ---
-    async function putGithubFile(cfg, path, base64Content, commitMsg) {
+    async function putGithubFile(cfg, path, base64Content, commitMsg, knownSha = undefined) {
       const apiUrl = `https://api.github.com/repos/${cfg.ghRepo}/contents/${encodeGithubPath(path)}`;
-      let sha = undefined;
+      let sha = knownSha;
 
-      const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.ghBranch)}`, {
-        headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' }
-      });
-      if (checkRes.ok) {
-        const existing = await checkRes.json();
-        sha = existing.sha;
+      if (!sha) {
+        const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.ghBranch)}`, {
+          headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (checkRes.ok) {
+          const existing = await checkRes.json();
+          sha = existing.sha;
+        }
       }
 
       const body = { message: commitMsg, content: base64Content, branch: cfg.ghBranch };
@@ -1416,6 +2011,57 @@
       return await putRes.json();
     }
 
+    async function deleteGithubFile(cfg, path, sha, commitMsg) {
+      const apiUrl = `https://api.github.com/repos/${cfg.ghRepo}/contents/${encodeGithubPath(path)}`;
+      let activeSha = sha;
+
+      if (!activeSha) {
+        const metaRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.ghBranch)}`, {
+          headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (metaRes.status === 404) return true;
+        if (!metaRes.ok) throw new Error(`לא ניתן לאתר את הקובץ למחיקה (${metaRes.status})`);
+        const metaData = await metaRes.json();
+        activeSha = metaData.sha;
+      }
+
+      const doDelete = async (shaToUse) => fetch(apiUrl, {
+        method: 'DELETE',
+        headers: {
+          Authorization: `Bearer ${cfg.ghToken}`,
+          Accept: 'application/vnd.github+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: commitMsg,
+          sha: shaToUse,
+          branch: cfg.ghBranch
+        })
+      });
+
+      let res = await doDelete(activeSha);
+      if (res.status === 409) {
+        const refreshRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(cfg.ghBranch)}`, {
+          headers: { Authorization: `Bearer ${cfg.ghToken}`, Accept: 'application/vnd.github+json' },
+          cache: 'no-store'
+        });
+        if (refreshRes.ok) {
+          const fresh = await refreshRes.json();
+          if (fresh.sha) {
+            res = await doDelete(fresh.sha);
+          }
+        }
+      }
+
+      if (res.status === 404) return true;
+      if (!res.ok) {
+        const err = await res.text();
+        throw new Error(`שגיאה במחיקה מ-GitHub (${res.status}): ${err.slice(0, 160)}`);
+      }
+      return true;
+    }
+
     async function saveToGitHub() {
       const cfg = getConfig();
       const folder = document.getElementById('resFolder').value.trim().replace(/^\/|\/$/g, '');
@@ -1431,15 +2077,14 @@
       saveBtn.disabled = true;
 
       try {
-        // Double-check privacy right before pushing
-        setStatus('מאמת שוב שהמאגר פרטי לפני השמירה...');
+        setStatus('מאמת שהמאגר פרטי לפני השמירה...');
         const isPrivate = await verifyRepoPrivacy();
         if (!isPrivate) {
           throw new Error('השמירה נחסמה: המאגר מוגדר כציבורי (Public). יש להעביר אותו ל-Private ב-GitHub.');
         }
 
         if (selectedImage) {
-          setStatus('מעלה את צילום המסך לתיקיית assets...');
+          setStatus('מעלה את התמונה הדחוסה לתיקיית assets...');
           const imgName = `${Date.now()}-${filename.replace(/\.md$/, '')}.${selectedImage.ext}`;
           const imgPath = `assets/${imgName}`;
           await putGithubFile(cfg, imgPath, selectedImage.base64, `Add image: ${imgName}`);
@@ -1449,6 +2094,12 @@
         setStatus('שומר את קובץ ה-Markdown ב-GitHub...');
         const filePath = `${folder}/${filename}`;
         const result = await putGithubFile(cfg, filePath, utf8ToBase64(markdown), `Add note: ${filePath}`);
+
+        const newSha = result?.content?.sha || '';
+        if (newSha) {
+          const extracted = extractNoteMetadata(markdown);
+          setCachedNoteMeta(cfg, filePath, newSha, extracted);
+        }
 
         lastSavedFilePath = filePath;
         libraryNeedsRefresh = true;
@@ -1460,8 +2111,10 @@
         document.getElementById('successBox').classList.remove('hidden');
 
         // Clear inputs for next note
-        document.getElementById('userInput').value = '';
-        document.getElementById('urlBadge').classList.add('hidden');
+        const inputEl = document.getElementById('userInput');
+        inputEl.value = '';
+        autoResizeTextarea(inputEl);
+        updateUrlBadge('');
         clearImage();
         clearAudio();
       } catch (err) {
@@ -1482,22 +2135,97 @@
       await openMarkdownFile(lastSavedFilePath);
     }
 
-    // ==================== MY LIBRARY (READ & SEARCH) ====================
+    // ==================== MY LIBRARY (COMPACT ACCORDION TREE + SMART CACHE) ====================
+
+    function extractNoteMetadata(rawMarkdown) {
+      const { meta, body } = parseFrontmatter(rawMarkdown || '');
+      let title = (meta?.title || '').trim();
+
+      if (!title && body) {
+        const h1Match = body.match(/^\s*#\s+(.+?)\s*$/m);
+        if (h1Match) {
+          title = h1Match[1].replace(/\*\*|__/g, '').trim();
+        }
+      }
+
+      const tags = Array.isArray(meta?.tags) ? meta.tags : [];
+      const source = (meta?.source || '').trim();
+      const date = (meta?.date || '').trim();
+      const hasPrompt =
+        /prompt|פרומפט/i.test(`${title} ${source} ${tags.join(' ')}`) ||
+        /##\s*.*(?:פרומפט|prompt)/i.test(body || '');
+      const hasImage = /!\[[^\]]*\]\([^)]+\)/.test(body || '');
+
+      return {
+        title,
+        date,
+        source,
+        tags,
+        hasFrontmatter: Boolean(meta),
+        hasPrompt,
+        hasImage
+      };
+    }
+
+    function detectNoteContentType(file) {
+      const meta = file.meta || {};
+      const source = (meta.source || '').toLowerCase();
+      const title = (meta.title || '').toLowerCase();
+      const tagsStr = (meta.tags || []).join(' ').toLowerCase();
+      const name = (file.name || '').toLowerCase();
+
+      if (meta.hasPrompt || /prompt|פרומפט/i.test(`${title} ${name} ${tagsStr}`)) {
+        return { icon: 'sparkles', colorClass: 'text-violet-400', label: 'פרומפט' };
+      }
+      if (/voice|audio|הקלט/i.test(source)) {
+        return { icon: 'mic', colorClass: 'text-amber-400', label: 'הקלטה' };
+      }
+      if (/^https?:\/\//i.test(source) || /לינק|קישור/i.test(title)) {
+        return { icon: 'link', colorClass: 'text-emerald-400', label: 'קישור' };
+      }
+      if (/image|photo|screenshot|תמונה|צילום/i.test(source) || meta.hasImage) {
+        return { icon: 'image', colorClass: 'text-sky-400', label: 'תמונה' };
+      }
+      return { icon: 'fileText', colorClass: 'text-slate-400', label: 'פתק' };
+    }
+
+    function getFallbackDisplayName(file) {
+      return file.name.replace(/\.md$/i, '').replace(/[-_]+/g, ' ');
+    }
+
+    function shouldHideFileInLibrary(file) {
+      if (file.folder === '(ראשי)' && file.name.toLowerCase() === 'readme.md') {
+        if (!file.meta || !file.meta.hasFrontmatter) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function sortNotesNewestFirst(a, b) {
+      const dateA = (a.meta?.date || '').trim();
+      const dateB = (b.meta?.date || '').trim();
+      if (dateA && dateB && dateA !== dateB) {
+        return dateB.localeCompare(dateA);
+      }
+      if (dateA && !dateB) return -1;
+      if (!dateA && dateB) return 1;
+      const titleA = a.meta?.title || a.name;
+      const titleB = b.meta?.title || b.name;
+      return titleA.localeCompare(titleB, 'he', { numeric: true });
+    }
 
     async function loadLibraryFiles(forceRefresh = false) {
       const cfg = getConfig();
-      const repoLabel = document.getElementById('libraryRepoLabel');
       const statsEl = document.getElementById('libraryStats');
       const foldersEl = document.getElementById('libraryFolders');
       const refreshBtn = document.getElementById('refreshLibraryBtn');
       const refreshIcon = document.getElementById('refreshLibraryIcon');
 
-      repoLabel.textContent = cfg.ghRepo ? `${cfg.ghRepo} (${cfg.ghBranch})` : '';
-
       if (!cfg.ghToken || !cfg.ghRepo) {
         statsEl.textContent = 'לא מוגדר מאגר GitHub';
         foldersEl.innerHTML = '';
-        setBoxStatus('libraryStatus', 'כדי לצפות בספרייה, הגדר תחילה GitHub Token ומאגר יעד פרטי בהגדרות (⚙️).', 'error');
+        setBoxStatus('libraryStatus', 'כדי לצפות בספרייה, הגדר תחילה GitHub Token ומאגר יעד פרטי בהגדרות.', 'error');
         return;
       }
 
@@ -1506,8 +2234,8 @@
       }
 
       refreshBtn.disabled = true;
-      refreshIcon.classList.add('animate-spin', 'inline-block');
-      setBoxStatus('libraryStatus', 'טוען את רשימת קבצי ה-Markdown מהמאגר...', 'info');
+      refreshIcon.classList.add('animate-spin');
+      setBoxStatus('libraryStatus', 'טוען את הספרייה מהמאגר...', 'info');
       statsEl.textContent = 'טוען...';
 
       try {
@@ -1521,6 +2249,7 @@
         });
 
         if (res.status === 404 || res.status === 409) {
+          allRepoBlobs = [];
           libraryFiles = [];
           libraryLoaded = true;
           libraryNeedsRefresh = false;
@@ -1537,22 +2266,45 @@
         const data = await res.json();
         const tree = Array.isArray(data.tree) ? data.tree : [];
 
+        allRepoBlobs = tree
+          .filter((item) => item.type === 'blob' && typeof item.path === 'string')
+          .map((item) => ({ path: item.path, sha: item.sha }));
+
+        const cacheMap = loadMetaCacheMap();
+        const validMdPaths = new Set();
+
         libraryFiles = tree
           .filter((item) => item.type === 'blob' && typeof item.path === 'string' && item.path.toLowerCase().endsWith('.md'))
           .map((item) => {
+            validMdPaths.add(item.path);
             const lastSlash = item.path.lastIndexOf('/');
+            const folder = lastSlash === -1 ? '(ראשי)' : item.path.slice(0, lastSlash);
+            const name = lastSlash === -1 ? item.path : item.path.slice(lastSlash + 1);
+            const cacheKey = buildMetaCacheKey(cfg, item.path);
+            const cached = cacheMap[cacheKey];
+            const meta = (cached && cached.sha === item.sha) ? cached : null;
             return {
               path: item.path,
-              folder: lastSlash === -1 ? '(ראשי)' : item.path.slice(0, lastSlash),
-              name: lastSlash === -1 ? item.path : item.path.slice(lastSlash + 1),
-              sha: item.sha
+              folder,
+              name,
+              sha: item.sha,
+              meta
             };
           });
+
+        pruneMetaCacheForRepo(cfg, validMdPaths);
 
         libraryLoaded = true;
         libraryNeedsRefresh = false;
         setBoxStatus('libraryStatus', '', 'info');
         renderLibraryList();
+
+        const uncached = libraryFiles.filter((f) => !f.meta);
+        if (uncached.length > 0) {
+          hydrateLibraryMetadata(cfg, uncached);
+        } else {
+          document.getElementById('librarySyncProgress').classList.add('hidden');
+        }
       } catch (err) {
         statsEl.textContent = 'שגיאה בטעינת הספרייה';
         foldersEl.innerHTML = '';
@@ -1563,11 +2315,116 @@
       }
     }
 
+    async function hydrateLibraryMetadata(cfg, filesToFetch) {
+      const runId = ++hydrationRunId;
+      const progressEl = document.getElementById('librarySyncProgress');
+      const total = filesToFetch.length;
+      let completed = 0;
+
+      progressEl.textContent = `טוען כותרות (0/${total})...`;
+      progressEl.classList.remove('hidden');
+
+      let cursor = 0;
+
+      async function worker() {
+        while (cursor < filesToFetch.length) {
+          if (runId !== hydrationRunId) return;
+          const idx = cursor++;
+          const file = filesToFetch[idx];
+
+          try {
+            const blobRes = await fetch(`https://api.github.com/repos/${cfg.ghRepo}/git/blobs/${encodeURIComponent(file.sha)}`, {
+              headers: {
+                Authorization: `Bearer ${cfg.ghToken}`,
+                Accept: 'application/vnd.github+json'
+              }
+            });
+            if (blobRes.ok) {
+              const blobData = await blobRes.json();
+              const rawMarkdown = base64ToUtf8(blobData.content || '');
+              const extracted = extractNoteMetadata(rawMarkdown);
+              file.meta = { sha: file.sha, ...extracted };
+              setCachedNoteMeta(cfg, file.path, file.sha, extracted);
+              updateSingleNoteRowInDom(file);
+            }
+          } catch {
+            // Leave fallback name if single file fetch fails
+          } finally {
+            completed++;
+            if (runId === hydrationRunId) {
+              progressEl.textContent = `טוען כותרות (${completed}/${total})...`;
+            }
+          }
+        }
+      }
+
+      const workers = [];
+      const count = Math.min(META_HYDRATION_CONCURRENCY, filesToFetch.length);
+      for (let i = 0; i < count; i++) {
+        workers.push(worker());
+      }
+      await Promise.all(workers);
+
+      if (runId === hydrationRunId) {
+        progressEl.classList.add('hidden');
+        renderLibraryList();
+      }
+    }
+
+    function updateSingleNoteRowInDom(file) {
+      const rows = document.querySelectorAll('#libraryFolders [data-note-path]');
+      let row = null;
+      for (const candidate of rows) {
+        if (candidate.getAttribute('data-note-path') === file.path) {
+          row = candidate;
+          break;
+        }
+      }
+      if (!row) return;
+      const titleSpan = row.querySelector('[data-role="note-title"]');
+      const iconWrap = row.querySelector('[data-role="note-icon"]');
+      if (titleSpan) {
+        titleSpan.textContent = file.meta?.title || getFallbackDisplayName(file);
+        titleSpan.classList.remove('text-slate-400', 'animate-pulse');
+        titleSpan.classList.add('text-slate-100');
+      }
+      if (iconWrap) {
+        const typeInfo = detectNoteContentType(file);
+        iconWrap.className = `shrink-0 flex items-center justify-center ${typeInfo.colorClass}`;
+        iconWrap.innerHTML = '';
+        iconWrap.appendChild(createSvgIcon(typeInfo.icon, 'w-4 h-4'));
+      }
+    }
+
     function clearLibrarySearch() {
       const input = document.getElementById('librarySearch');
       input.value = '';
       renderLibraryList();
       input.focus();
+    }
+
+    function toggleAllFolders() {
+      const detailsNodes = Array.from(document.querySelectorAll('#libraryFolders details[data-folder]'));
+      if (detailsNodes.length === 0) return;
+      const anyOpen = detailsNodes.some((d) => d.open);
+      const nextOpen = !anyOpen;
+      areAllFoldersExpanded = nextOpen;
+
+      for (const d of detailsNodes) {
+        d.open = nextOpen;
+        const folderName = d.getAttribute('data-folder');
+        if (folderName) folderOpenState.set(folderName, nextOpen);
+      }
+      updateToggleAllLabel();
+    }
+
+    function updateToggleAllLabel() {
+      const detailsNodes = Array.from(document.querySelectorAll('#libraryFolders details[data-folder]'));
+      const anyOpen = detailsNodes.length > 0 ? detailsNodes.some((d) => d.open) : areAllFoldersExpanded;
+      const label = document.getElementById('toggleAllFoldersLabel');
+      const btn = document.getElementById('toggleAllFoldersBtn');
+      if (label) label.textContent = anyOpen ? 'סגור הכל' : 'פתח הכל';
+      if (btn) btn.title = anyOpen ? 'סגור את כל התיקיות' : 'פתח את כל התיקיות';
     }
 
     function renderLibraryList() {
@@ -1577,33 +2434,55 @@
       const foldersEl = document.getElementById('libraryFolders');
       const statsEl = document.getElementById('libraryStats');
 
-      const filtered = query
-        ? libraryFiles.filter((f) =>
-            f.name.toLowerCase().includes(query) ||
-            f.folder.toLowerCase().includes(query) ||
-            f.path.toLowerCase().includes(query)
-          )
-        : libraryFiles;
+      const visibleFiles = libraryFiles.filter((f) => !shouldHideFileInLibrary(f));
 
-      if (libraryFiles.length === 0) {
-        statsEl.textContent = '0 קבצים';
-        foldersEl.innerHTML = `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-            <div class="text-3xl">📭</div>
-            <p class="text-sm font-medium text-slate-300">עדיין אין קבצי Markdown במאגר</p>
-            <p class="text-xs text-slate-500">שמור את הפתק הראשון שלך בטאב "שמירה חדשה" והוא יופיע כאן מיד.</p>
-          </div>`;
+      const filtered = query
+        ? visibleFiles.filter((f) => {
+            const title = (f.meta?.title || '').toLowerCase();
+            const tags = (f.meta?.tags || []).join(' ').toLowerCase();
+            return (
+              title.includes(query) ||
+              tags.includes(query) ||
+              f.name.toLowerCase().includes(query) ||
+              f.folder.toLowerCase().includes(query) ||
+              f.path.toLowerCase().includes(query)
+            );
+          })
+        : visibleFiles;
+
+      if (visibleFiles.length === 0) {
+        statsEl.textContent = '0 פתקים';
+        foldersEl.innerHTML = '';
+        const emptyCard = document.createElement('div');
+        emptyCard.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center gap-2';
+        emptyCard.appendChild(createSvgIcon('inbox', 'w-8 h-8 text-slate-500'));
+        const p1 = document.createElement('p');
+        p1.className = 'text-sm font-semibold text-slate-200';
+        p1.textContent = 'עדיין אין פתקים בספרייה';
+        const p2 = document.createElement('p');
+        p2.className = 'text-xs text-slate-400';
+        p2.textContent = 'שמור את הפתק הראשון שלך בלשונית "שמירה חדשה" והוא יופיע כאן.';
+        emptyCard.append(p1, p2);
+        foldersEl.appendChild(emptyCard);
         return;
       }
 
       if (filtered.length === 0) {
-        statsEl.textContent = `0 תוצאות מתוך ${libraryFiles.length} קבצים`;
-        foldersEl.innerHTML = `
-          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
-            <div class="text-3xl">🔎</div>
-            <p class="text-sm font-medium text-slate-300">לא נמצאו קבצים תואמים לחיפוש</p>
-            <button type="button" onclick="clearLibrarySearch()" class="mt-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-indigo-300 transition">נקה חיפוש</button>
-          </div>`;
+        statsEl.textContent = `0 תוצאות מתוך ${visibleFiles.length} פתקים`;
+        foldersEl.innerHTML = '';
+        const noResCard = document.createElement('div');
+        noResCard.className = 'bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center flex flex-col items-center gap-2.5';
+        noResCard.appendChild(createSvgIcon('search', 'w-7 h-7 text-slate-500'));
+        const p1 = document.createElement('p');
+        p1.className = 'text-sm font-semibold text-slate-200';
+        p1.textContent = 'לא נמצאו פתקים תואמים לחיפוש';
+        const clearBtn = document.createElement('button');
+        clearBtn.type = 'button';
+        clearBtn.className = 'px-3.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-indigo-300 border border-slate-700 transition';
+        clearBtn.textContent = 'נקה חיפוש';
+        clearBtn.onclick = clearLibrarySearch;
+        noResCard.append(p1, clearBtn);
+        foldersEl.appendChild(noResCard);
         return;
       }
 
@@ -1621,94 +2500,112 @@
       });
 
       statsEl.textContent = query
-        ? `נמצאו ${filtered.length} קבצים ב-${folderNames.length} תיקיות`
-        : `${filtered.length} קבצים ב-${folderNames.length} תיקיות`;
+        ? `נמצאו ${filtered.length} פתקים ב-${folderNames.length} תיקיות`
+        : `${filtered.length} פתקים ב-${folderNames.length} תיקיות`;
 
       foldersEl.innerHTML = '';
 
       for (const folderName of folderNames) {
-        const files = grouped.get(folderName).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+        const files = grouped.get(folderName).sort(sortNotesNewestFirst);
 
         const details = document.createElement('details');
-        details.open = true;
-        details.className = 'bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-lg';
+        details.setAttribute('data-folder', folderName);
+        const savedOpen = folderOpenState.has(folderName) ? folderOpenState.get(folderName) : areAllFoldersExpanded;
+        details.open = query ? true : savedOpen;
+        details.className = 'bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-md';
+        details.addEventListener('toggle', () => {
+          if (!query) {
+            folderOpenState.set(folderName, details.open);
+            updateToggleAllLabel();
+          }
+        });
 
         const summary = document.createElement('summary');
-        summary.className = 'cursor-pointer select-none px-4 py-3 bg-slate-900/90 hover:bg-slate-800/60 flex items-center justify-between gap-2 transition';
+        summary.className = 'cursor-pointer select-none px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800/70 flex items-center justify-between gap-2 transition';
 
-        const leftGroup = document.createElement('div');
-        leftGroup.className = 'flex items-center gap-2 min-w-0';
+        const rightMetaGroup = document.createElement('div');
+        rightMetaGroup.className = 'flex items-center gap-2 min-w-0';
 
-        const folderIcon = document.createElement('span');
-        folderIcon.textContent = '📂';
+        const folderIcon = createSvgIcon('folder', 'w-4 h-4 text-indigo-400 shrink-0');
 
         const folderLabel = document.createElement('span');
-        folderLabel.className = 'font-semibold text-sm text-indigo-300 truncate' + (folderName === '(ראשי)' ? '' : ' font-mono');
+        folderLabel.className = 'font-semibold text-sm text-indigo-200 truncate' + (folderName === '(ראשי)' ? '' : ' font-mono');
         if (folderName !== '(ראשי)') folderLabel.dir = 'ltr';
         folderLabel.textContent = folderName;
 
-        leftGroup.appendChild(folderIcon);
-        leftGroup.appendChild(folderLabel);
+        rightMetaGroup.append(folderIcon, folderLabel);
 
-        const rightGroup = document.createElement('div');
-        rightGroup.className = 'flex items-center gap-2 shrink-0';
+        const leftActionsGroup = document.createElement('div');
+        leftActionsGroup.className = 'flex items-center gap-1.5 shrink-0';
 
         const countBadge = document.createElement('span');
-        countBadge.className = 'text-[11px] bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-full';
+        countBadge.className = 'text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700 px-2 py-0.5 rounded-full';
         countBadge.textContent = String(files.length);
+        leftActionsGroup.appendChild(countBadge);
 
-        const chevron = document.createElement('span');
-        chevron.className = 'folder-chevron text-slate-500 text-xs transition-transform inline-block';
-        chevron.textContent = '‹';
+        if (folderName !== '(ראשי)') {
+          const delFolderBtn = document.createElement('button');
+          delFolderBtn.type = 'button';
+          delFolderBtn.title = `מחק תיקייה "${folderName}"`;
+          delFolderBtn.setAttribute('aria-label', `מחק תיקייה ${folderName}`);
+          delFolderBtn.className = 'w-7 h-7 rounded-lg text-slate-400 hover:text-red-300 hover:bg-red-950/70 flex items-center justify-center transition';
+          delFolderBtn.appendChild(createSvgIcon('trash', 'w-3.5 h-3.5'));
+          delFolderBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            requestDeleteFolder(folderName);
+          });
+          leftActionsGroup.appendChild(delFolderBtn);
+        }
 
-        rightGroup.appendChild(countBadge);
-        rightGroup.appendChild(chevron);
+        const chevronWrap = document.createElement('span');
+        chevronWrap.className = 'folder-chevron text-slate-400 transition-transform inline-flex items-center justify-center';
+        chevronWrap.appendChild(createSvgIcon('chevronLeft', 'w-4 h-4'));
+        leftActionsGroup.appendChild(chevronWrap);
 
-        summary.appendChild(leftGroup);
-        summary.appendChild(rightGroup);
+        summary.append(rightMetaGroup, leftActionsGroup);
         details.appendChild(summary);
 
+        // Compact Single-Line Note List
         const list = document.createElement('div');
-        list.className = 'divide-y divide-slate-800/80 border-t border-slate-800';
+        list.className = 'divide-y divide-slate-800/75 border-t border-slate-800';
 
         for (const file of files) {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'w-full text-right px-4 py-3 hover:bg-slate-800/70 active:bg-slate-800 flex items-center justify-between gap-3 transition group';
+          btn.setAttribute('data-note-path', file.path);
+          btn.className = 'w-full text-right px-3.5 py-2.5 hover:bg-slate-800/70 active:bg-slate-800 flex items-center justify-between gap-2.5 transition group';
           btn.onclick = () => openMarkdownFile(file.path);
 
-          const fileMeta = document.createElement('div');
-          fileMeta.className = 'flex items-center gap-2.5 min-w-0';
+          const typeInfo = detectNoteContentType(file);
 
-          const docIcon = document.createElement('span');
-          docIcon.className = 'text-slate-400 group-hover:text-indigo-400 transition shrink-0';
-          docIcon.textContent = '📄';
+          const iconWrap = document.createElement('span');
+          iconWrap.setAttribute('data-role', 'note-icon');
+          iconWrap.title = typeInfo.label;
+          iconWrap.className = `shrink-0 flex items-center justify-center ${typeInfo.colorClass}`;
+          iconWrap.appendChild(createSvgIcon(typeInfo.icon, 'w-4 h-4'));
 
-          const nameSpan = document.createElement('span');
-          nameSpan.className = 'text-sm text-slate-200 group-hover:text-white font-mono truncate';
-          nameSpan.dir = 'ltr';
-          nameSpan.textContent = file.name.replace(/\.md$/i, '');
+          const titleSpan = document.createElement('span');
+          titleSpan.setAttribute('data-role', 'note-title');
+          const hasTitle = Boolean(file.meta?.title);
+          titleSpan.className = hasTitle
+            ? 'flex-1 min-w-0 text-sm text-slate-100 group-hover:text-white truncate'
+            : 'flex-1 min-w-0 text-sm text-slate-400 group-hover:text-slate-200 truncate' + (file.meta ? '' : ' animate-pulse');
+          titleSpan.textContent = file.meta?.title || getFallbackDisplayName(file);
 
-          const extBadge = document.createElement('span');
-          extBadge.className = 'text-[10px] text-slate-500 font-mono shrink-0';
-          extBadge.textContent = '.md';
+          const arrowWrap = document.createElement('span');
+          arrowWrap.className = 'text-slate-500 group-hover:text-indigo-300 shrink-0 transition';
+          arrowWrap.appendChild(createSvgIcon('chevronLeft', 'w-4 h-4'));
 
-          fileMeta.appendChild(docIcon);
-          fileMeta.appendChild(nameSpan);
-          fileMeta.appendChild(extBadge);
-
-          const arrow = document.createElement('span');
-          arrow.className = 'text-slate-500 group-hover:text-indigo-400 text-xs shrink-0 transition';
-          arrow.textContent = '←';
-
-          btn.appendChild(fileMeta);
-          btn.appendChild(arrow);
+          btn.append(iconWrap, titleSpan, arrowWrap);
           list.appendChild(btn);
         }
 
         details.appendChild(list);
         foldersEl.appendChild(details);
       }
+
+      updateToggleAllLabel();
     }
 
     // --- YAML Frontmatter Parser ---
@@ -1788,6 +2685,7 @@
       return { meta: hasAnyMeta ? meta : null, body };
     }
 
+    // --- Reader, Editor & Delete Flows ---
     function revokeActiveReaderBlobUrls() {
       for (const url of activeReaderBlobUrls) {
         try { URL.revokeObjectURL(url); } catch {}
@@ -1795,13 +2693,235 @@
       activeReaderBlobUrls = [];
     }
 
+    function hasUnsavedEditChanges() {
+      if (!isEditingNote) return false;
+      const ta = document.getElementById('readerEditTextarea');
+      return ta.value !== currentOpenFileRawMarkdown;
+    }
+
+    function updateEditDirtyIndicator() {
+      const dirty = hasUnsavedEditChanges();
+      document.getElementById('readerEditDirtyBadge').classList.toggle('hidden', !dirty);
+    }
+
+    function exitEditMode() {
+      isEditingNote = false;
+      document.getElementById('readerEditPanel').classList.add('hidden');
+      document.getElementById('readerContent').classList.remove('hidden');
+      document.getElementById('readerEditBtn').classList.remove('hidden');
+      document.getElementById('readerEditDirtyBadge').classList.add('hidden');
+    }
+
+    function handleReaderBack() {
+      if (isEditingNote && hasUnsavedEditChanges()) {
+        if (!confirm('יש שינויים שלא נשמרו. לצאת ללא שמירה?')) return;
+      }
+      closeReader();
+    }
+
     function closeReader() {
+      exitEditMode();
       revokeActiveReaderBlobUrls();
       currentOpenFilePath = '';
+      currentOpenFileSha = '';
+      currentOpenFileRawMarkdown = '';
+      currentOpenFileTitle = '';
       document.getElementById('libraryReaderView').classList.add('hidden');
       document.getElementById('libraryListView').classList.remove('hidden');
     }
 
+    function startEditNote() {
+      if (!currentOpenFilePath) return;
+      isEditingNote = true;
+      const ta = document.getElementById('readerEditTextarea');
+      ta.value = currentOpenFileRawMarkdown;
+      document.getElementById('readerContent').classList.add('hidden');
+      document.getElementById('readerEditPanel').classList.remove('hidden');
+      document.getElementById('readerEditBtn').classList.add('hidden');
+      setBoxStatus('readerStatus', '', 'info');
+      updateEditDirtyIndicator();
+      ta.focus();
+    }
+
+    function cancelEditNote() {
+      if (hasUnsavedEditChanges()) {
+        if (!confirm('יש שינויים שלא נשמרו. לבטל את העריכה?')) return;
+      }
+      exitEditMode();
+    }
+
+    async function saveEditedNote() {
+      if (!currentOpenFilePath) return;
+      const cfg = getConfig();
+      const newMarkdown = document.getElementById('readerEditTextarea').value;
+      const saveBtn = document.getElementById('saveEditNoteBtn');
+      const cancelBtn = document.getElementById('cancelEditNoteBtn');
+
+      saveBtn.disabled = true;
+      cancelBtn.disabled = true;
+      setBoxStatus('readerStatus', 'מאמת פרטיות ושומר שינויים ב-GitHub...', 'info');
+
+      try {
+        const isPrivate = await ensurePrivateRepoBeforeWrite();
+        if (!isPrivate) {
+          throw new Error('השמירה נחסמה: המאגר אינו מוגדר כפרטי (Private).');
+        }
+
+        const result = await putGithubFile(
+          cfg,
+          currentOpenFilePath,
+          utf8ToBase64(newMarkdown),
+          `Edit note: ${currentOpenFilePath}`,
+          currentOpenFileSha || undefined
+        );
+
+        const updatedSha = result?.content?.sha || currentOpenFileSha;
+        currentOpenFileSha = updatedSha;
+        currentOpenFileRawMarkdown = newMarkdown;
+
+        const extracted = extractNoteMetadata(newMarkdown);
+        currentOpenFileTitle = extracted.title || currentOpenFilePath.split('/').pop().replace(/\.md$/i, '');
+        setCachedNoteMeta(cfg, currentOpenFilePath, updatedSha, extracted);
+
+        const entry = libraryFiles.find((f) => f.path === currentOpenFilePath);
+        if (entry) {
+          entry.sha = updatedSha;
+          entry.meta = { sha: updatedSha, ...extracted };
+        }
+        const blobEntry = allRepoBlobs.find((b) => b.path === currentOpenFilePath);
+        if (blobEntry) {
+          blobEntry.sha = updatedSha;
+        }
+
+        exitEditMode();
+        await renderReaderDocument(currentOpenFilePath, newMarkdown, cfg);
+        renderLibraryList();
+        setBoxStatus('readerStatus', 'השינויים נשמרו בהצלחה ב-GitHub.', 'success');
+      } catch (err) {
+        setBoxStatus('readerStatus', `שגיאה בשמירת העריכה: ${err.message}`, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        cancelBtn.disabled = false;
+      }
+    }
+
+    // --- Delete Modal (Single Note & Whole Folder) ---
+    function requestDeleteCurrentNote() {
+      if (!currentOpenFilePath) return;
+      const displayTitle = currentOpenFileTitle || currentOpenFilePath.split('/').pop();
+      pendingDeleteAction = {
+        type: 'note',
+        path: currentOpenFilePath,
+        sha: currentOpenFileSha,
+        title: displayTitle
+      };
+      document.getElementById('deleteModalTitle').textContent = 'מחיקת פתק לצמיתות';
+      document.getElementById('deleteModalMessage').textContent =
+        `האם אתה בטוח שברצונך למחוק את הפתק "${displayTitle}"? פעולה זו תמחק את הקובץ לצמיתות גם מ-GitHub.`;
+      document.getElementById('confirmDeleteBtn').textContent = 'מחק לצמיתות';
+      document.getElementById('deleteModalProgress').classList.add('hidden');
+      document.getElementById('deleteConfirmModal').classList.remove('hidden');
+    }
+
+    function requestDeleteFolder(folderName) {
+      if (!folderName || folderName === '(ראשי)') return;
+      const prefix = `${folderName}/`;
+      let targetFiles = allRepoBlobs.filter((b) => b.path.startsWith(prefix));
+      if (targetFiles.length === 0) {
+        targetFiles = libraryFiles.filter((f) => f.folder === folderName).map((f) => ({ path: f.path, sha: f.sha }));
+      }
+      if (targetFiles.length === 0) return;
+
+      pendingDeleteAction = {
+        type: 'folder',
+        folder: folderName,
+        files: targetFiles
+      };
+      document.getElementById('deleteModalTitle').textContent = 'מחיקת תיקייה לצמיתות';
+      document.getElementById('deleteModalMessage').textContent =
+        `האם אתה בטוח שברצונך למחוק את התיקייה "${folderName}"? פעולה זו תמחק לצמיתות ${targetFiles.length} קבצים גם מ-GitHub ולא ניתן לבטלה.`;
+      document.getElementById('confirmDeleteBtn').textContent = `מחק תיקייה (${targetFiles.length})`;
+      document.getElementById('deleteModalProgress').classList.add('hidden');
+      document.getElementById('deleteConfirmModal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      if (isDeletingNow) return;
+      pendingDeleteAction = null;
+      document.getElementById('deleteConfirmModal').classList.add('hidden');
+      document.getElementById('deleteModalProgress').classList.add('hidden');
+    }
+
+    async function executePendingDelete() {
+      if (!pendingDeleteAction || isDeletingNow) return;
+      const cfg = getConfig();
+      const action = pendingDeleteAction;
+      const confirmBtn = document.getElementById('confirmDeleteBtn');
+      const cancelBtn = document.getElementById('cancelDeleteBtn');
+      const progressEl = document.getElementById('deleteModalProgress');
+
+      isDeletingNow = true;
+      confirmBtn.disabled = true;
+      cancelBtn.disabled = true;
+      progressEl.classList.remove('hidden');
+      progressEl.textContent = 'מאמת שהמאגר פרטי...';
+
+      try {
+        const isPrivate = await ensurePrivateRepoBeforeWrite();
+        if (!isPrivate) {
+          throw new Error('המחיקה נחסמה: המאגר אינו מוגדר כפרטי (Private).');
+        }
+
+        if (action.type === 'note') {
+          progressEl.textContent = 'מוחק את הפתק מ-GitHub...';
+          await deleteGithubFile(cfg, action.path, action.sha, `Delete note: ${action.path}`);
+
+          deleteCachedNoteMeta(cfg, [action.path]);
+          libraryFiles = libraryFiles.filter((f) => f.path !== action.path);
+          allRepoBlobs = allRepoBlobs.filter((b) => b.path !== action.path);
+
+          isDeletingNow = false;
+          closeDeleteModal();
+          closeReader();
+          renderLibraryList();
+          setBoxStatus('libraryStatus', `הפתק "${action.title}" נמחק לצמיתות.`, 'success');
+        } else if (action.type === 'folder') {
+          const files = action.files;
+          const deletedPaths = [];
+
+          // Sequential DELETE to prevent GitHub 409 branch head conflicts
+          for (let i = 0; i < files.length; i++) {
+            const target = files[i];
+            progressEl.textContent = `מוחק קובץ ${i + 1} מתוך ${files.length}...`;
+            await deleteGithubFile(cfg, target.path, target.sha, `Delete folder ${action.folder}: remove ${target.path}`);
+            deletedPaths.push(target.path);
+          }
+
+          const deletedSet = new Set(deletedPaths);
+          deleteCachedNoteMeta(cfg, deletedPaths);
+          libraryFiles = libraryFiles.filter((f) => !deletedSet.has(f.path));
+          allRepoBlobs = allRepoBlobs.filter((b) => !deletedSet.has(b.path));
+          folderOpenState.delete(action.folder);
+
+          if (currentOpenFilePath && deletedSet.has(currentOpenFilePath)) {
+            closeReader();
+          }
+
+          isDeletingNow = false;
+          closeDeleteModal();
+          renderLibraryList();
+          setBoxStatus('libraryStatus', `התיקייה "${action.folder}" (${deletedPaths.length} קבצים) נמחקה לצמיתות.`, 'success');
+        }
+      } catch (err) {
+        progressEl.textContent = `שגיאה: ${err.message}`;
+        isDeletingNow = false;
+      } finally {
+        confirmBtn.disabled = false;
+        cancelBtn.disabled = false;
+      }
+    }
+
+    // --- Clipboard & Code Block Copy Button (Lucide Inline SVG) ---
     async function copyTextToClipboard(text) {
       if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
         try {
@@ -1835,6 +2955,14 @@
       return ok;
     }
 
+    function setCopyButtonContent(btn, copied) {
+      btn.innerHTML = '';
+      btn.appendChild(createSvgIcon(copied ? 'check' : 'copy', 'w-3.5 h-3.5'));
+      const label = document.createElement('span');
+      label.textContent = copied ? 'הועתק!' : 'העתק';
+      btn.appendChild(label);
+    }
+
     function enhanceReaderCodeBlocks(containerEl) {
       const preBlocks = Array.from(containerEl.querySelectorAll('pre'));
       for (const pre of preBlocks) {
@@ -1848,19 +2976,19 @@
         const copyBtn = document.createElement('button');
         copyBtn.type = 'button';
         copyBtn.className = 'copy-code-btn';
-        copyBtn.textContent = '📋 העתק';
         copyBtn.setAttribute('aria-label', 'העתק טקסט');
+        setCopyButtonContent(copyBtn, false);
 
         let resetTimer = null;
         copyBtn.addEventListener('click', async () => {
           const textToCopy = pre.textContent || '';
           const copied = await copyTextToClipboard(textToCopy);
           if (copied) {
-            copyBtn.textContent = '✓ הועתק!';
+            setCopyButtonContent(copyBtn, true);
             copyBtn.classList.add('copied');
             if (resetTimer) clearTimeout(resetTimer);
             resetTimer = setTimeout(() => {
-              copyBtn.textContent = '📋 העתק';
+              setCopyButtonContent(copyBtn, false);
               copyBtn.classList.remove('copied');
             }, 2000);
           }
@@ -1872,13 +3000,15 @@
       }
     }
 
+    // --- Fetch File Content + SHA from GitHub ---
     async function fetchGithubFileBase64(cfg, repoPath) {
       const apiUrl = `https://api.github.com/repos/${cfg.ghRepo}/contents/${encodeGithubPath(repoPath)}?ref=${encodeURIComponent(cfg.ghBranch)}`;
       const res = await fetch(apiUrl, {
         headers: {
           Authorization: `Bearer ${cfg.ghToken}`,
           Accept: 'application/vnd.github+json'
-        }
+        },
+        cache: 'no-store'
       });
 
       if (!res.ok) {
@@ -1887,7 +3017,7 @@
 
       const data = await res.json();
       if (data.content && data.encoding === 'base64') {
-        return { base64: data.content, htmlUrl: data.html_url || '' };
+        return { base64: data.content, htmlUrl: data.html_url || '', sha: data.sha || '' };
       }
 
       // Fallback for files larger than 1MB via Git Blobs API
@@ -1902,10 +3032,139 @@
           throw new Error(`שגיאה בטעינת Blob (${blobRes.status})`);
         }
         const blobData = await blobRes.json();
-        return { base64: blobData.content || '', htmlUrl: data.html_url || '' };
+        return { base64: blobData.content || '', htmlUrl: data.html_url || '', sha: data.sha || '' };
       }
 
       throw new Error('לא ניתן לקרוא את תוכן הקובץ מ-GitHub');
+    }
+
+    async function renderReaderDocument(filePath, rawMarkdown, cfg) {
+      revokeActiveReaderBlobUrls();
+
+      const { meta, body } = parseFrontmatter(rawMarkdown);
+      const extracted = extractNoteMetadata(rawMarkdown);
+      const fallbackName = filePath.split('/').pop().replace(/\.md$/i, '');
+      currentOpenFileTitle = extracted.title || fallbackName;
+
+      const metaBox = document.getElementById('readerMeta');
+      const titleEl = document.getElementById('readerTitle');
+      const detailsEl = document.getElementById('readerMetaDetails');
+      const tagsEl = document.getElementById('readerTags');
+
+      detailsEl.innerHTML = '';
+      tagsEl.innerHTML = '';
+      tagsEl.classList.add('hidden');
+
+      let bodyToRender = body;
+
+      titleEl.textContent = currentOpenFileTitle;
+
+      // Avoid repeating the exact same H1 right beneath the frontmatter title card
+      if (meta?.title) {
+        const firstH1 = bodyToRender.match(/^\s*#\s+(.+?)\r?\n/);
+        if (firstH1 && firstH1[1].trim() === meta.title.trim()) {
+          bodyToRender = bodyToRender.slice(firstH1[0].length);
+        }
+      }
+
+      if (meta?.date) {
+        const dateBadge = document.createElement('span');
+        dateBadge.className = 'inline-flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-300';
+        dateBadge.appendChild(createSvgIcon('calendar', 'w-3.5 h-3.5 text-slate-400'));
+        const txt = document.createElement('span');
+        txt.textContent = meta.date;
+        dateBadge.appendChild(txt);
+        detailsEl.appendChild(dateBadge);
+      }
+
+      if (meta?.source) {
+        if (/^https?:\/\//i.test(meta.source)) {
+          const link = document.createElement('a');
+          link.href = meta.source;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          link.className = 'inline-flex items-center gap-1.5 bg-indigo-950/60 hover:bg-indigo-900/60 border border-indigo-500/35 px-2.5 py-1 rounded-lg text-indigo-200 transition';
+          link.appendChild(createSvgIcon('link', 'w-3.5 h-3.5'));
+          const txt = document.createElement('span');
+          txt.textContent = 'קישור מקור';
+          link.appendChild(txt);
+          link.appendChild(createSvgIcon('externalLink', 'w-3 h-3'));
+          detailsEl.appendChild(link);
+        } else {
+          const srcSpan = document.createElement('span');
+          srcSpan.className = 'inline-flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-300';
+          srcSpan.appendChild(createSvgIcon('link', 'w-3.5 h-3.5 text-slate-400'));
+          const txt = document.createElement('span');
+          txt.textContent = meta.source;
+          srcSpan.appendChild(txt);
+          detailsEl.appendChild(srcSpan);
+        }
+      }
+
+      if (meta?.tags && meta.tags.length > 0) {
+        tagsEl.classList.remove('hidden');
+        for (const tag of meta.tags) {
+          const pill = document.createElement('span');
+          pill.className = 'text-[11px] bg-indigo-500/15 text-indigo-200 border border-indigo-500/35 px-2.5 py-0.5 rounded-full';
+          pill.textContent = `#${tag}`;
+          tagsEl.appendChild(pill);
+        }
+      }
+
+      document.getElementById('readerPathBadge').textContent = filePath;
+      metaBox.classList.remove('hidden');
+
+      // Render Markdown with marked.js
+      let renderedHtml = '';
+      if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
+        renderedHtml = marked.parse(bodyToRender, { gfm: true, breaks: true });
+      } else {
+        const pre = document.createElement('pre');
+        pre.textContent = bodyToRender;
+        renderedHtml = pre.outerHTML;
+      }
+
+      if (typeof DOMPurify !== 'undefined') {
+        renderedHtml = DOMPurify.sanitize(renderedHtml, {
+          USE_PROFILES: { html: true }
+        });
+      }
+
+      // Parse into detached DOM first so relative private image paths don't fire 404s to GitHub Pages
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(renderedHtml, 'text/html');
+
+      doc.body.querySelectorAll('a[href]').forEach((a) => {
+        a.setAttribute('target', '_blank');
+        a.setAttribute('rel', 'noopener noreferrer');
+      });
+
+      // Mark relative images for authenticated GitHub Contents API loading
+      doc.body.querySelectorAll('img').forEach((img) => {
+        const origSrc = (img.getAttribute('src') || '').trim();
+        if (!origSrc) return;
+        if (/^(https?:|data:|blob:|\/\/)/i.test(origSrc)) return;
+
+        img.setAttribute('data-gh-src', origSrc);
+        img.removeAttribute('src');
+        img.classList.add('hidden');
+
+        const placeholder = doc.createElement('div');
+        placeholder.className = 'gh-img-loader my-3 px-4 py-5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center';
+        placeholder.textContent = 'טוען תמונה מהמאגר הפרטי...';
+        img.parentNode.insertBefore(placeholder, img);
+      });
+
+      const contentEl = document.getElementById('readerContent');
+      contentEl.innerHTML = '';
+      while (doc.body.firstChild) {
+        contentEl.appendChild(doc.body.firstChild);
+      }
+
+      enhanceReaderCodeBlocks(contentEl);
+
+      // Fetch all private relative images asynchronously with Bearer Token
+      await loadPrivateImages(contentEl, filePath, cfg);
     }
 
     async function openMarkdownFile(filePath) {
@@ -1915,8 +3174,12 @@
         return;
       }
 
+      exitEditMode();
       revokeActiveReaderBlobUrls();
       currentOpenFilePath = filePath;
+      currentOpenFileSha = '';
+      currentOpenFileRawMarkdown = '';
+      currentOpenFileTitle = '';
 
       document.getElementById('libraryListView').classList.add('hidden');
       document.getElementById('libraryReaderView').classList.remove('hidden');
@@ -1928,131 +3191,29 @@
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
       try {
-        const { base64, htmlUrl } = await fetchGithubFileBase64(cfg, filePath);
-        if (currentOpenFilePath !== filePath) return; // User navigated away
+        const { base64, htmlUrl, sha } = await fetchGithubFileBase64(cfg, filePath);
+        if (currentOpenFilePath !== filePath) return;
 
+        currentOpenFileSha = sha;
         if (htmlUrl) {
           document.getElementById('readerGithubLink').href = htmlUrl;
         }
 
         const rawMarkdown = base64ToUtf8(base64);
-        const { meta, body } = parseFrontmatter(rawMarkdown);
+        currentOpenFileRawMarkdown = rawMarkdown;
 
-        // Render Frontmatter Header
-        const metaBox = document.getElementById('readerMeta');
-        const titleEl = document.getElementById('readerTitle');
-        const detailsEl = document.getElementById('readerMetaDetails');
-        const tagsEl = document.getElementById('readerTags');
-
-        detailsEl.innerHTML = '';
-        tagsEl.innerHTML = '';
-        tagsEl.classList.add('hidden');
-
-        let bodyToRender = body;
-
-        if (meta) {
-          const fallbackName = filePath.split('/').pop().replace(/\.md$/i, '');
-          titleEl.textContent = meta.title || fallbackName;
-
-          // Avoid repeating the exact same H1 right beneath the frontmatter title card
-          if (meta.title) {
-            const firstH1 = bodyToRender.match(/^\s*#\s+(.+?)\r?\n/);
-            if (firstH1 && firstH1[1].trim() === meta.title.trim()) {
-              bodyToRender = bodyToRender.slice(firstH1[0].length);
-            }
+        if (sha) {
+          const extracted = extractNoteMetadata(rawMarkdown);
+          setCachedNoteMeta(cfg, filePath, sha, extracted);
+          const entry = libraryFiles.find((f) => f.path === filePath);
+          if (entry) {
+            entry.sha = sha;
+            entry.meta = { sha, ...extracted };
           }
-
-          if (meta.date) {
-            const dateBadge = document.createElement('span');
-            dateBadge.className = 'inline-flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-300';
-            dateBadge.textContent = `📅 ${meta.date}`;
-            detailsEl.appendChild(dateBadge);
-          }
-
-          if (meta.source) {
-            if (/^https?:\/\//i.test(meta.source)) {
-              const link = document.createElement('a');
-              link.href = meta.source;
-              link.target = '_blank';
-              link.rel = 'noopener noreferrer';
-              link.className = 'inline-flex items-center gap-1 bg-indigo-950/60 hover:bg-indigo-900/60 border border-indigo-500/30 px-2.5 py-1 rounded-lg text-indigo-300 transition';
-              link.textContent = '🔗 מקור ↗';
-              detailsEl.appendChild(link);
-            } else {
-              const srcSpan = document.createElement('span');
-              srcSpan.className = 'inline-flex items-center gap-1 bg-slate-900 border border-slate-800 px-2.5 py-1 rounded-lg text-slate-300';
-              srcSpan.textContent = `🔗 ${meta.source}`;
-              detailsEl.appendChild(srcSpan);
-            }
-          }
-
-          if (meta.tags.length > 0) {
-            tagsEl.classList.remove('hidden');
-            for (const tag of meta.tags) {
-              const pill = document.createElement('span');
-              pill.className = 'text-[11px] bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full';
-              pill.textContent = `#${tag}`;
-              tagsEl.appendChild(pill);
-            }
-          }
-
-          metaBox.classList.remove('hidden');
         }
-
-        // Render Markdown with marked.js
-        let renderedHtml = '';
-        if (typeof marked !== 'undefined' && typeof marked.parse === 'function') {
-          renderedHtml = marked.parse(bodyToRender, { gfm: true, breaks: true });
-        } else {
-          const pre = document.createElement('pre');
-          pre.textContent = bodyToRender;
-          renderedHtml = pre.outerHTML;
-        }
-
-        if (typeof DOMPurify !== 'undefined') {
-          renderedHtml = DOMPurify.sanitize(renderedHtml, {
-            USE_PROFILES: { html: true }
-          });
-        }
-
-        // Parse into detached DOM first so relative private image paths don't fire 404s to GitHub Pages
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(renderedHtml, 'text/html');
-
-        // Open all links in new tab safely
-        doc.body.querySelectorAll('a[href]').forEach((a) => {
-          a.setAttribute('target', '_blank');
-          a.setAttribute('rel', 'noopener noreferrer');
-        });
-
-        // Mark relative images for authenticated GitHub Contents API loading
-        doc.body.querySelectorAll('img').forEach((img) => {
-          const origSrc = (img.getAttribute('src') || '').trim();
-          if (!origSrc) return;
-          if (/^(https?:|data:|blob:|\/\/)/i.test(origSrc)) return;
-
-          img.setAttribute('data-gh-src', origSrc);
-          img.removeAttribute('src');
-          img.classList.add('hidden');
-
-          const placeholder = doc.createElement('div');
-          placeholder.className = 'gh-img-loader my-3 px-4 py-5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center';
-          placeholder.textContent = '🖼️ טוען תמונה מהמאגר הפרטי...';
-          img.parentNode.insertBefore(placeholder, img);
-        });
-
-        const contentEl = document.getElementById('readerContent');
-        contentEl.innerHTML = '';
-        while (doc.body.firstChild) {
-          contentEl.appendChild(doc.body.firstChild);
-        }
-
-        enhanceReaderCodeBlocks(contentEl);
 
         setBoxStatus('readerStatus', '', 'info');
-
-        // Fetch all private relative images asynchronously with Bearer Token
-        await loadPrivateImages(contentEl, filePath, cfg);
+        await renderReaderDocument(filePath, rawMarkdown, cfg);
       } catch (err) {
         if (currentOpenFilePath !== filePath) return;
         setBoxStatus('readerStatus', `שגיאה בפתיחת הקובץ: ${err.message}`, 'error');
@@ -2092,8 +3253,8 @@
             if (placeholder) placeholder.remove();
           } catch (err) {
             if (placeholder) {
-              placeholder.className = 'my-3 px-4 py-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-300 text-center';
-              placeholder.textContent = `⚠️ לא ניתן לטעון תמונה (${origSrc}): ${err.message}`;
+              placeholder.className = 'my-3 px-4 py-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 text-center';
+              placeholder.textContent = `לא ניתן לטעון תמונה (${origSrc}): ${err.message}`;
             }
           }
         })
