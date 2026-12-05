@@ -682,8 +682,9 @@
 
   <!-- Exit Confirmation Toast (Mobile Double-Back Guard) -->
   <div id="exitToast" role="status" aria-live="polite"
-    class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 translate-y-2 transition-all duration-200 bg-slate-800/95 border border-slate-600/80 text-slate-100 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-2xl backdrop-blur-md whitespace-nowrap">
-    לחץ שוב על חזור כדי לצאת
+    class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-[9999] pointer-events-none bg-slate-800/95 border border-amber-400/60 text-slate-50 text-xs sm:text-sm font-semibold px-4 py-2.5 rounded-full shadow-2xl backdrop-blur-md whitespace-nowrap items-center gap-2">
+    <span class="w-2 h-2 rounded-full bg-amber-400 shrink-0"></span>
+    <span>לחץ שוב על חזור כדי לצאת</span>
   </div>
 
   <script>
@@ -764,9 +765,10 @@
     let pendingDeleteAction = null; // { type: 'note' | 'folder', path?, folder?, title?, sha?, files? }
     let isDeletingNow = false;
 
-    // Smart Back Navigation & Exit Guard State (Mobile / PWA)
-    const EXIT_DOUBLE_BACK_MS = 2000;
-    let isBackGuardArmed = false;
+    // Smart Back Navigation & Exit Guard State (Mobile / PWA — Chrome History Intervention Safe)
+    const EXIT_DOUBLE_BACK_MS = 2500;
+    let navHistoryDepth = 0;
+    let pendingUiHistoryPops = 0;
     let isExitToastVisible = false;
     let exitToastTimer = null;
 
@@ -778,96 +780,145 @@
       }
       const toastEl = document.getElementById('exitToast');
       if (toastEl) {
-        toastEl.classList.add('opacity-0', 'translate-y-2');
-        toastEl.classList.remove('opacity-100', 'translate-y-0');
+        toastEl.classList.add('hidden');
+        toastEl.classList.remove('flex');
       }
     }
 
     function showExitToast() {
       const toastEl = document.getElementById('exitToast');
       if (toastEl) {
-        toastEl.classList.remove('opacity-0', 'translate-y-2');
-        toastEl.classList.add('opacity-100', 'translate-y-0');
+        toastEl.classList.remove('hidden');
+        toastEl.classList.add('flex');
       }
       isExitToastVisible = true;
       if (exitToastTimer) clearTimeout(exitToastTimer);
       exitToastTimer = setTimeout(() => {
         hideExitToast();
-        pushBackGuard();
       }, EXIT_DOUBLE_BACK_MS);
-    }
-
-    function pushBackGuard() {
-      try {
-        window.history.pushState({ sbNav: 'guard' }, '', window.location.pathname);
-        isBackGuardArmed = true;
-      } catch {
-        isBackGuardArmed = false;
-      }
-    }
-
-    function ensureBackGuardArmed() {
-      if (isExitToastVisible) {
-        hideExitToast();
-      }
-      if (!isBackGuardArmed) {
-        pushBackGuard();
-      }
     }
 
     function initBackNavigationGuard() {
       try {
-        window.history.replaceState({ sbNav: 'base' }, '', window.location.pathname);
-        pushBackGuard();
+        window.history.replaceState({ sbNav: 'base', depth: 0 }, '', window.location.pathname);
+        navHistoryDepth = 0;
       } catch {
-        isBackGuardArmed = false;
+        navHistoryDepth = 0;
       }
     }
+
+    // Arm the root exit guard strictly inside a genuine user gesture so Chrome never marks base as skippable
+    function armRootGuardOnUserGesture() {
+      if (isExitToastVisible) {
+        hideExitToast();
+      }
+      if (navHistoryDepth === 0) {
+        try {
+          window.history.pushState({ sbNav: 'root', depth: 1 }, '', window.location.pathname);
+          navHistoryDepth = 1;
+        } catch {
+          // Ignore history errors
+        }
+      }
+    }
+
+    function pushNavLayer(layerName) {
+      if (isExitToastVisible) {
+        hideExitToast();
+      }
+      try {
+        if (navHistoryDepth === 0) {
+          window.history.pushState({ sbNav: 'root', depth: 1 }, '', window.location.pathname);
+          navHistoryDepth = 1;
+        }
+        const nextDepth = navHistoryDepth + 1;
+        window.history.pushState({ sbNav: 'layer', layer: layerName, depth: nextDepth }, '', window.location.pathname);
+        navHistoryDepth = nextDepth;
+      } catch {
+        // Ignore history errors
+      }
+    }
+
+    function popNavLayerFromUi(count = 1) {
+      const steps = Math.min(count, Math.max(0, navHistoryDepth - 1));
+      if (steps <= 0) return;
+      try {
+        navHistoryDepth -= steps;
+        pendingUiHistoryPops += 1;
+        window.history.go(-steps);
+      } catch {
+        pendingUiHistoryPops = Math.max(0, pendingUiHistoryPops - 1);
+      }
+    }
+
+    // Capture-phase gesture listeners arm the root guard BEFORE any button onclick pushes a layer
+    window.addEventListener('pointerdown', armRootGuardOnUserGesture, { capture: true, passive: true });
+    window.addEventListener('keydown', (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || ['Escape', 'Alt', 'Control', 'Meta', 'Shift'].includes(e.key)) {
+        return;
+      }
+      armRootGuardOnUserGesture();
+    }, { capture: true, passive: true });
 
     function handleSmartBackPress() {
       // Priority 1: Delete confirmation modal
       if (!document.getElementById('deleteConfirmModal').classList.contains('hidden')) {
-        if (!isDeletingNow) {
-          closeDeleteModal();
+        if (isDeletingNow) {
+          pushNavLayer('delete');
+          return;
         }
-        pushBackGuard();
+        closeDeleteModal({ fromPopstate: true });
         return;
       }
 
       // Priority 2: Settings modal
       if (!document.getElementById('settingsModal').classList.contains('hidden')) {
-        closeSettings();
-        pushBackGuard();
+        closeSettings({ fromPopstate: true });
         return;
       }
 
       // Priority 3 & 4: Note editor -> Note reader
       if (currentTab === 'library' && !document.getElementById('libraryReaderView').classList.contains('hidden')) {
         if (isEditingNote) {
-          cancelEditNote();
+          if (hasUnsavedEditChanges()) {
+            if (!confirm('יש שינויים שלא נשמרו. לבטל את העריכה?')) {
+              pushNavLayer('edit');
+              return;
+            }
+          }
+          exitEditMode({ fromPopstate: true });
         } else {
-          closeReader();
+          closeReader({ fromPopstate: true });
         }
-        pushBackGuard();
         return;
       }
 
       // Priority 5: Library list tab -> Main save tab
       if (currentTab === 'library') {
-        switchTab('save');
-        pushBackGuard();
+        switchTab('save', { fromPopstate: true });
         return;
       }
 
-      // Priority 6: Main screen -> Double-back exit guard (2s window)
-      // History is now on 'base'; a second Back press within 2s exits naturally.
-      isBackGuardArmed = false;
+      // Priority 6: Main screen -> Show exit warning toast (2.5s window)
+      // Browser is now on depth 0 ('base'); a second Back press within 2.5s exits naturally.
       showExitToast();
     }
 
-    window.addEventListener('popstate', () => {
-      if (!isBackGuardArmed) return;
-      isBackGuardArmed = false;
+    window.addEventListener('popstate', (event) => {
+      if (pendingUiHistoryPops > 0) {
+        pendingUiHistoryPops--;
+        if (typeof event.state?.depth === 'number') {
+          navHistoryDepth = Math.max(0, event.state.depth);
+        }
+        return;
+      }
+
+      if (typeof event.state?.depth === 'number') {
+        navHistoryDepth = Math.max(0, event.state.depth);
+      } else {
+        navHistoryDepth = Math.max(0, navHistoryDepth - 1);
+      }
+
       handleSmartBackPress();
     });
 
@@ -895,7 +946,7 @@
 
       if (!cfg.geminiKey || !cfg.ghToken || !cfg.ghRepo) {
         updateHeaderStatus('missing');
-        openSettings();
+        openSettings({ fromAutoInit: true });
       } else {
         verifyRepoPrivacy();
       }
@@ -1046,14 +1097,16 @@
     }
 
     // --- Tab Switching (Bottom Nav) ---
-    function switchTab(tab) {
+    function switchTab(tab, options = {}) {
+      const fromPopstate = Boolean(options.fromPopstate);
       if (tab !== 'library' && isEditingNote && hasUnsavedEditChanges()) {
         if (!confirm('יש שינויים שלא נשמרו בעריכת הפתק. לעבור מסך ולבטל אותם?')) {
           return;
         }
-        exitEditMode();
+        exitEditMode({ fromPopstate: true });
       }
 
+      const prevTab = currentTab;
       currentTab = tab;
       const saveView = document.getElementById('saveTabView');
       const libraryView = document.getElementById('libraryTabView');
@@ -1064,7 +1117,9 @@
       const inactiveClasses = ['text-slate-400', 'hover:text-slate-200', 'font-medium'];
 
       if (tab === 'library') {
-        ensureBackGuardArmed();
+        if (!fromPopstate && prevTab !== 'library') {
+          pushNavLayer('library');
+        }
         saveView.classList.add('hidden');
         libraryView.classList.remove('hidden');
 
@@ -1088,6 +1143,10 @@
         btnLibrary.classList.remove(...activeClasses);
         btnLibrary.classList.add(...inactiveClasses);
         btnLibrary.removeAttribute('aria-current');
+
+        if (!fromPopstate && prevTab === 'library' && navHistoryDepth > 1) {
+          popNavLayerFromUi(navHistoryDepth - 1);
+        }
       }
     }
 
@@ -1115,8 +1174,13 @@
       selectEl.value = value;
     }
 
-    function openSettings() {
-      ensureBackGuardArmed();
+    function openSettings(options = {}) {
+      const fromAutoInit = Boolean(options.fromAutoInit);
+      const modalEl = document.getElementById('settingsModal');
+      const wasHidden = modalEl.classList.contains('hidden');
+      if (!fromAutoInit && wasHidden) {
+        pushNavLayer('settings');
+      }
       const cfg = getConfig();
       const modelSelect = document.getElementById('cfgGeminiModel');
       document.getElementById('cfgGeminiKey').value = cfg.geminiKey;
@@ -1126,14 +1190,20 @@
       document.getElementById('cfgGhBranch').value = cfg.ghBranch;
       document.getElementById('settingsRepoNameLabel').textContent = cfg.ghRepo ? `${cfg.ghRepo} (${cfg.ghBranch})` : 'לא הוגדר מאגר';
       document.getElementById('modelsLoadStatus').classList.add('hidden');
-      document.getElementById('settingsModal').classList.remove('hidden');
+      modalEl.classList.remove('hidden');
       if (cfg.geminiKey) {
         fetchAvailableGeminiModels(true);
       }
     }
 
-    function closeSettings() {
-      document.getElementById('settingsModal').classList.add('hidden');
+    function closeSettings(options = {}) {
+      const fromPopstate = Boolean(options.fromPopstate);
+      const modalEl = document.getElementById('settingsModal');
+      const wasOpen = !modalEl.classList.contains('hidden');
+      modalEl.classList.add('hidden');
+      if (!fromPopstate && wasOpen) {
+        popNavLayerFromUi(1);
+      }
     }
 
     async function fetchGenerateContentModels(apiKey, forceRefresh = false) {
@@ -2822,12 +2892,17 @@
       document.getElementById('readerEditDirtyBadge').classList.toggle('hidden', !dirty);
     }
 
-    function exitEditMode() {
+    function exitEditMode(options = {}) {
+      const fromPopstate = Boolean(options.fromPopstate);
+      const wasEditing = isEditingNote;
       isEditingNote = false;
       document.getElementById('readerEditPanel').classList.add('hidden');
       document.getElementById('readerContent').classList.remove('hidden');
       document.getElementById('readerEditBtn').classList.remove('hidden');
       document.getElementById('readerEditDirtyBadge').classList.add('hidden');
+      if (!fromPopstate && wasEditing) {
+        popNavLayerFromUi(1);
+      }
     }
 
     function handleReaderBack() {
@@ -2837,20 +2912,29 @@
       closeReader();
     }
 
-    function closeReader() {
-      exitEditMode();
+    function closeReader(options = {}) {
+      const fromPopstate = Boolean(options.fromPopstate);
+      const readerEl = document.getElementById('libraryReaderView');
+      const wasOpen = !readerEl.classList.contains('hidden');
+      const wasEditing = isEditingNote;
+      exitEditMode({ fromPopstate: true });
       revokeActiveReaderBlobUrls();
       currentOpenFilePath = '';
       currentOpenFileSha = '';
       currentOpenFileRawMarkdown = '';
       currentOpenFileTitle = '';
-      document.getElementById('libraryReaderView').classList.add('hidden');
+      readerEl.classList.add('hidden');
       document.getElementById('libraryListView').classList.remove('hidden');
+      if (!fromPopstate && wasOpen) {
+        popNavLayerFromUi(wasEditing ? 2 : 1);
+      }
     }
 
     function startEditNote() {
       if (!currentOpenFilePath) return;
-      ensureBackGuardArmed();
+      if (!isEditingNote) {
+        pushNavLayer('edit');
+      }
       isEditingNote = true;
       const ta = document.getElementById('readerEditTextarea');
       ta.value = currentOpenFileRawMarkdown;
@@ -2927,7 +3011,10 @@
     // --- Delete Modal (Single Note & Whole Folder) ---
     function requestDeleteCurrentNote() {
       if (!currentOpenFilePath) return;
-      ensureBackGuardArmed();
+      const modalEl = document.getElementById('deleteConfirmModal');
+      if (modalEl.classList.contains('hidden')) {
+        pushNavLayer('delete');
+      }
       const displayTitle = currentOpenFileTitle || currentOpenFilePath.split('/').pop();
       pendingDeleteAction = {
         type: 'note',
@@ -2940,18 +3027,22 @@
         `האם אתה בטוח שברצונך למחוק את הפתק "${displayTitle}"? פעולה זו תמחק את הקובץ לצמיתות גם מ-GitHub.`;
       document.getElementById('confirmDeleteBtn').textContent = 'מחק לצמיתות';
       document.getElementById('deleteModalProgress').classList.add('hidden');
-      document.getElementById('deleteConfirmModal').classList.remove('hidden');
+      modalEl.classList.remove('hidden');
     }
 
     function requestDeleteFolder(folderName) {
       if (!folderName || folderName === '(ראשי)') return;
-      ensureBackGuardArmed();
       const prefix = `${folderName}/`;
       let targetFiles = allRepoBlobs.filter((b) => b.path.startsWith(prefix));
       if (targetFiles.length === 0) {
         targetFiles = libraryFiles.filter((f) => f.folder === folderName).map((f) => ({ path: f.path, sha: f.sha }));
       }
       if (targetFiles.length === 0) return;
+
+      const modalEl = document.getElementById('deleteConfirmModal');
+      if (modalEl.classList.contains('hidden')) {
+        pushNavLayer('delete');
+      }
 
       pendingDeleteAction = {
         type: 'folder',
@@ -2963,14 +3054,20 @@
         `האם אתה בטוח שברצונך למחוק את התיקייה "${folderName}"? פעולה זו תמחק לצמיתות ${targetFiles.length} קבצים גם מ-GitHub ולא ניתן לבטלה.`;
       document.getElementById('confirmDeleteBtn').textContent = `מחק תיקייה (${targetFiles.length})`;
       document.getElementById('deleteModalProgress').classList.add('hidden');
-      document.getElementById('deleteConfirmModal').classList.remove('hidden');
+      modalEl.classList.remove('hidden');
     }
 
-    function closeDeleteModal() {
+    function closeDeleteModal(options = {}) {
       if (isDeletingNow) return;
+      const fromPopstate = Boolean(options.fromPopstate);
+      const modalEl = document.getElementById('deleteConfirmModal');
+      const wasOpen = !modalEl.classList.contains('hidden');
       pendingDeleteAction = null;
-      document.getElementById('deleteConfirmModal').classList.add('hidden');
+      modalEl.classList.add('hidden');
       document.getElementById('deleteModalProgress').classList.add('hidden');
+      if (!fromPopstate && wasOpen) {
+        popNavLayerFromUi(1);
+      }
     }
 
     async function executePendingDelete() {
@@ -3294,9 +3391,14 @@
         openSettings();
         return;
       }
-      ensureBackGuardArmed();
 
-      exitEditMode();
+      const readerEl = document.getElementById('libraryReaderView');
+      const wasClosed = readerEl.classList.contains('hidden');
+      if (wasClosed) {
+        pushNavLayer('reader');
+      }
+
+      exitEditMode({ fromPopstate: true });
       revokeActiveReaderBlobUrls();
       currentOpenFilePath = filePath;
       currentOpenFileSha = '';
