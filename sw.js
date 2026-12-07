@@ -1,4 +1,4 @@
-const APP_CACHE = 'second-brain-app-v5';
+const APP_CACHE = 'second-brain-app-v6';
 const SHARE_CACHE = 'second-brain-share-v1';
 const BASE_PATH = '/second-brain-app/';
 const SHARE_TARGET_PATH = '/second-brain-app/share-target';
@@ -8,6 +8,8 @@ const SHARE_IMAGE_KEY = '/second-brain-app/_share-cache/image';
 const APP_SHELL_ASSETS = [
   BASE_PATH,
   `${BASE_PATH}index.html`,
+  `${BASE_PATH}dashboard.html`,
+  `${BASE_PATH}dashboard.js`,
   `${BASE_PATH}manifest.json`,
   `${BASE_PATH}app-icon.svg`
 ];
