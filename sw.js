@@ -1,4 +1,4 @@
-const APP_CACHE = 'second-brain-app-v6';
+const APP_CACHE = 'second-brain-app-v7';
 const SHARE_CACHE = 'second-brain-share-v1';
 const BASE_PATH = '/second-brain-app/';
 const SHARE_TARGET_PATH = '/second-brain-app/share-target';
@@ -10,6 +10,7 @@ const APP_SHELL_ASSETS = [
   `${BASE_PATH}index.html`,
   `${BASE_PATH}dashboard.html`,
   `${BASE_PATH}dashboard.js`,
+  `${BASE_PATH}share-calendar.js`,
   `${BASE_PATH}manifest.json`,
   `${BASE_PATH}app-icon.svg`
 ];
