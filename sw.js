@@ -1,4 +1,4 @@
-const APP_CACHE = 'second-brain-app-v7';
+const APP_CACHE = 'second-brain-app-v8';
 const SHARE_CACHE = 'second-brain-share-v1';
 const BASE_PATH = '/second-brain-app/';
 const SHARE_TARGET_PATH = '/second-brain-app/share-target';
