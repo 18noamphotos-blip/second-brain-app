@@ -4,7 +4,31 @@
    Live Split-Screen Markdown Editor, Folder/Note Management & Gemini AI.
    ========================================================================== */
 
-const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+const DEPRECATED_GEMINI_MODELS = new Set([
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
+  'gemini-3.1-flash-lite-preview',
+  'gemini-3-pro-preview',
+  'gemini-2.5-flash-preview-05-20',
+  'gemini-2.5-flash-preview-09-2025',
+  'gemini-2.5-flash-lite-preview-09-2025'
+]);
+const STATIC_FALLBACK_GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-2.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-3.6-flash',
+  'gemini-3.1-flash-lite'
+];
+
+function isDeprecatedGeminiModel(modelId) {
+  const id = (modelId || '').trim().replace(/^models\//, '').toLowerCase();
+  if (!id) return true;
+  if (DEPRECATED_GEMINI_MODELS.has(id)) return true;
+  if (/^gemini-(?:1\.0|1\.5|2\.0)-/i.test(id)) return true;
+  return false;
+}
 const FTS_DB_NAME = 'second_brain_fts_v1';
 const FTS_STORE_NAME = 'notes';
 const HYDRATION_CONCURRENCY = 5;
@@ -75,10 +99,19 @@ let toastTimer = null;
 
 // --- Config Helpers (Exact shared localStorage keys with index.html) ---
 function getConfig() {
-  const geminiModel = (localStorage.getItem('sb_gemini_model') || '').trim();
+  const storedModel = (localStorage.getItem('sb_gemini_model') || '').trim().replace(/^models\//, '');
+  let geminiModel = storedModel;
+  if (!geminiModel || isDeprecatedGeminiModel(geminiModel)) {
+    geminiModel = DEFAULT_GEMINI_MODEL;
+    try {
+      localStorage.setItem('sb_gemini_model', geminiModel);
+    } catch {
+      // Ignore storage errors
+    }
+  }
   return {
     geminiKey: localStorage.getItem('sb_gemini_key') || '',
-    geminiModel: geminiModel || DEFAULT_GEMINI_MODEL,
+    geminiModel,
     ghToken: localStorage.getItem('sb_gh_token') || '',
     ghRepo: localStorage.getItem('sb_gh_repo') || '',
     ghBranch: localStorage.getItem('sb_gh_branch') || 'main'
@@ -2132,17 +2165,22 @@ async function runGeminiAnalyze() {
 
     const body = JSON.stringify({
       contents: [{ role: 'user', parts }],
-      generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+      generationConfig: { responseMimeType: 'application/json' }
     });
 
-    const modelsToTry = [primaryModel, 'gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash']
+    const modelsToTry = [primaryModel, ...STATIC_FALLBACK_GEMINI_MODELS]
       .filter((m, idx, arr) => m && arr.indexOf(m) === idx);
 
     let parsed = null;
-    let lastErr = null;
+    const attemptErrors = [];
     for (let i = 0; i < modelsToTry.length; i++) {
       const m = modelsToTry[i];
-      setBoxStatus('gemStatusBox', i === 0 ? `מנתח עם Gemini (${m})...` : `עובר למודל גיבוי (${m})...`, 'info');
+      if (i === 0) {
+        setBoxStatus('gemStatusBox', `מנתח עם Gemini (${m})...`, 'info');
+      } else {
+        const prevFailure = attemptErrors[attemptErrors.length - 1] || '';
+        setBoxStatus('gemStatusBox', prevFailure ? `${prevFailure} — עובר למודל גיבוי (${m})...` : `עובר למודל גיבוי (${m})...`, 'info');
+      }
       try {
         const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(cfg.geminiKey)}`, {
           method: 'POST',
@@ -2150,16 +2188,16 @@ async function runGeminiAnalyze() {
           body
         });
         if (!res.ok) {
-          lastErr = new Error(`Gemini HTTP ${res.status} (${m})`);
+          attemptErrors.push(`${m}: HTTP ${res.status}`);
           continue;
         }
         parsed = parseGeminiJson(await res.json());
         break;
       } catch (e) {
-        lastErr = e;
+        attemptErrors.push(`${m}: ${e?.message || 'שגיאת רשת'}`);
       }
     }
-    if (!parsed) throw lastErr || new Error('לא התקבלה תשובה תקינה מ-Gemini');
+    if (!parsed) throw new Error(`כל המודלים נכשלו (${attemptErrors.join(' | ') || 'לא התקבלה תשובה תקינה'})`);
 
     document.getElementById('gemResFolder').value = sanitizeFolderName(parsed.folder || 'general');
     document.getElementById('gemResFilename').value = sanitizeFilename(parsed.filename || `note-${Date.now()}.md`);
