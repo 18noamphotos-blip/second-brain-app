@@ -640,9 +640,10 @@
           </div>
           <select id="cfgGeminiModel" dir="ltr"
             class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 font-mono text-xs text-slate-100 focus:outline-none focus:border-indigo-500">
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+            <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (ברירת מחדל מומלצת)</option>
             <option value="gemini-2.5-flash-lite">gemini-2.5-flash-lite</option>
-            <option value="gemini-2.0-flash">gemini-2.0-flash</option>
+            <option value="gemini-3.8-flash">gemini-3.8-flash</option>
+            <option value="gemini-3.6-flash">gemini-3.6-flash</option>
           </select>
           <p id="modelsLoadStatus" class="hidden text-[11px] text-slate-400 mt-1 break-words"></p>
         </div>
@@ -714,7 +715,32 @@
 
   <script>
     // --- Constants ---
-    const DEFAULT_GEMINI_MODEL = 'gemini-2.5-flash';
+    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
+    const DEPRECATED_GEMINI_MODELS = new Set([
+      'gemini-2.5-flash',
+      'gemini-2.5-pro',
+      'gemini-3.1-flash-lite-preview',
+      'gemini-3-pro-preview',
+      'gemini-2.5-flash-preview-05-20',
+      'gemini-2.5-flash-preview-09-2025',
+      'gemini-2.5-flash-lite-preview-09-2025'
+    ]);
+    const STATIC_FALLBACK_GEMINI_MODELS = [
+      'gemini-3.5-flash-lite',
+      'gemini-2.5-flash-lite',
+      'gemini-3.8-flash',
+      'gemini-3.6-flash',
+      'gemini-3.1-flash-lite'
+    ];
+    const MAX_FALLBACK_MODELS = 4;
+
+    function isDeprecatedGeminiModel(modelId) {
+      const id = (modelId || '').trim().replace(/^models\//, '').toLowerCase();
+      if (!id) return true;
+      if (DEPRECATED_GEMINI_MODELS.has(id)) return true;
+      if (/^gemini-(?:1\.0|1\.5|2\.0)-/i.test(id)) return true;
+      return false;
+    }
     const SHARE_CACHE_NAME = 'second-brain-share-v1';
     const SHARE_DATA_KEY = '/second-brain-app/_share-cache/data.json';
     const SHARE_IMAGE_KEY = '/second-brain-app/_share-cache/image';
@@ -1185,10 +1211,19 @@
 
     // --- Config Helpers (Exact localStorage keys preserved) ---
     function getConfig() {
-      const geminiModel = (localStorage.getItem('sb_gemini_model') || '').trim();
+      const storedModel = (localStorage.getItem('sb_gemini_model') || '').trim().replace(/^models\//, '');
+      let geminiModel = storedModel;
+      if (!geminiModel || isDeprecatedGeminiModel(geminiModel)) {
+        geminiModel = DEFAULT_GEMINI_MODEL;
+        try {
+          localStorage.setItem('sb_gemini_model', geminiModel);
+        } catch {
+          // Ignore storage errors
+        }
+      }
       return {
         geminiKey: localStorage.getItem('sb_gemini_key') || '',
-        geminiModel: geminiModel || DEFAULT_GEMINI_MODEL,
+        geminiModel,
         ghToken: localStorage.getItem('sb_gh_token') || '',
         ghRepo: localStorage.getItem('sb_gh_repo') || '',
         ghBranch: localStorage.getItem('sb_gh_branch') || 'main'
@@ -1283,16 +1318,28 @@
       return models;
     }
 
+    function isRelevantGeminiTextModel(modelId) {
+      const id = (modelId || '').trim().replace(/^models\//, '').toLowerCase();
+      if (!id.startsWith('gemini-')) return false;
+      if (isDeprecatedGeminiModel(id)) return false;
+      if (/(?:^|[-_])(tts|image|embedding|embed|live|audio|robotics|computer-use|veo|imagen|aqa|bisection|deep-research|nano)(?:$|[-_])/i.test(id)) {
+        return false;
+      }
+      return true;
+    }
+
     function isEligibleFallbackModel(modelId) {
-      const id = (modelId || '').toLowerCase();
-      if (!id.startsWith('gemini-') || !id.includes('flash')) return false;
-      if (/(?:^|[-_])pro(?:$|[-_])|tts|image|embedding|embed|live|audio|thinking/i.test(id)) return false;
+      const id = (modelId || '').trim().replace(/^models\//, '').toLowerCase();
+      if (!isRelevantGeminiTextModel(id)) return false;
+      if (!id.includes('flash')) return false;
+      if (/(?:^|[-_])(preview|exp|experimental|pro|thinking)(?:$|[-_])/i.test(id)) return false;
       return true;
     }
 
     function parseGeminiFlashSortKey(modelId) {
       const id = (modelId || '').toLowerCase();
       const isLite = /flash-lite/i.test(id);
+      const isPro = /(?:^|[-_])pro(?:$|[-_])/i.test(id);
       const verMatch = id.match(/^gemini-(\d+)(?:\.(\d+))?/);
       const major = verMatch ? parseInt(verMatch[1], 10) : 0;
       const minor = verMatch && verMatch[2] ? parseInt(verMatch[2], 10) : 0;
@@ -1305,37 +1352,64 @@
       }
 
       const isBase = /^gemini-\d+(?:\.\d+)?-flash(?:-lite)?$/i.test(id);
-      return { isLite, major, minor, stability, isBase, id };
+      return { isLite, isPro, major, minor, stability, isBase, id };
     }
 
     function compareFallbackModels(aId, bId) {
-      const a = parseGeminiFlashSortKey(aId);
-      const b = parseGeminiFlashSortKey(bId);
+      const aNorm = (aId || '').toLowerCase();
+      const bNorm = (bId || '').toLowerCase();
+      const aStaticIdx = STATIC_FALLBACK_GEMINI_MODELS.indexOf(aNorm);
+      const bStaticIdx = STATIC_FALLBACK_GEMINI_MODELS.indexOf(bNorm);
+      if (aStaticIdx !== -1 || bStaticIdx !== -1) {
+        if (aStaticIdx === -1) return 1;
+        if (bStaticIdx === -1) return -1;
+        return aStaticIdx - bStaticIdx;
+      }
 
-      // Regular flash models first, flash-lite after
-      if (a.isLite !== b.isLite) return a.isLite ? 1 : -1;
+      const a = parseGeminiFlashSortKey(aNorm);
+      const b = parseGeminiFlashSortKey(bNorm);
+
       // Stable over preview/exp first for reliability
       if (a.stability !== b.stability) return a.stability - b.stability;
       // Newest version to oldest
       if (a.major !== b.major) return b.major - a.major;
       if (a.minor !== b.minor) return b.minor - a.minor;
+      if (a.isLite !== b.isLite) return a.isLite ? 1 : -1;
       if (a.isBase !== b.isBase) return a.isBase ? -1 : 1;
+      return b.id.localeCompare(a.id, undefined, { numeric: true });
+    }
+
+    function compareSettingsModels(aModel, bModel) {
+      const aId = (aModel.id || '').toLowerCase();
+      const bId = (bModel.id || '').toLowerCase();
+      if (aId === DEFAULT_GEMINI_MODEL && bId !== DEFAULT_GEMINI_MODEL) return -1;
+      if (bId === DEFAULT_GEMINI_MODEL && aId !== DEFAULT_GEMINI_MODEL) return 1;
+
+      const a = parseGeminiFlashSortKey(aId);
+      const b = parseGeminiFlashSortKey(bId);
+
+      // Stable models first, preview/exp at the end
+      if (a.stability !== b.stability) return a.stability - b.stability;
+      // Flash before Pro
+      if (a.isPro !== b.isPro) return a.isPro ? 1 : -1;
+      // Newest version first
+      if (a.major !== b.major) return b.major - a.major;
+      if (a.minor !== b.minor) return b.minor - a.minor;
       return b.id.localeCompare(a.id, undefined, { numeric: true });
     }
 
     async function getFallbackGeminiModels(apiKey, excludeModelId = '') {
       const normalizedExclude = (excludeModelId || '').trim().replace(/^models\//, '').toLowerCase();
-      const staticDefaults = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
       let modelIds = [];
       try {
         const available = await fetchGenerateContentModels(apiKey, false);
         modelIds = available.map((m) => m.id);
       } catch {
-        modelIds = [...staticDefaults];
+        modelIds = [...STATIC_FALLBACK_GEMINI_MODELS];
       }
 
       if (modelIds.length === 0) {
-        modelIds = [...staticDefaults];
+        modelIds = [...STATIC_FALLBACK_GEMINI_MODELS];
       }
 
       const seen = new Set();
@@ -1348,7 +1422,8 @@
           seen.add(lower);
           return true;
         })
-        .sort(compareFallbackModels);
+        .sort(compareFallbackModels)
+        .slice(0, MAX_FALLBACK_MODELS);
     }
 
     async function fetchAvailableGeminiModels(silent = false) {
@@ -1365,48 +1440,43 @@
         return;
       }
 
-      const previousSelection = (selectEl.value || getConfig().geminiModel || '').trim();
+      const previousSelection = (selectEl.value || getConfig().geminiModel || '').trim().replace(/^models\//, '');
       if (btn) btn.disabled = true;
       statusEl.textContent = 'טוען מודלים זמינים מ-Gemini API...';
       statusEl.className = 'text-[11px] text-slate-400 mt-1 break-words';
 
       try {
         const fetchedModels = await fetchGenerateContentModels(apiKey, true);
-        const models = [...fetchedModels];
+        const models = fetchedModels.filter((m) => isRelevantGeminiTextModel(m.id));
 
         if (models.length === 0) {
-          throw new Error('לא נמצאו מודלים התומכים ב-generateContent');
+          throw new Error('לא נמצאו מודלי Gemini רלוונטיים התומכים ב-generateContent');
         }
 
-        models.sort((a, b) => {
-          const aGem = a.id.startsWith('gemini-') ? 0 : 1;
-          const bGem = b.id.startsWith('gemini-') ? 0 : 1;
-          if (aGem !== bGem) return aGem - bGem;
-          return b.id.localeCompare(a.id, undefined, { numeric: true });
-        });
+        models.sort(compareSettingsModels);
 
         selectEl.innerHTML = '';
         models.forEach((m) => {
           const opt = document.createElement('option');
           opt.value = m.id;
-          opt.textContent = m.displayName && m.displayName !== m.id
-            ? `${m.id} — ${m.displayName}`
-            : m.id;
+          const isDefault = m.id.toLowerCase() === DEFAULT_GEMINI_MODEL;
+          opt.textContent = isDefault
+            ? `${m.id} (ברירת מחדל מומלצת)`
+            : (m.displayName && m.displayName !== m.id ? `${m.id} — ${m.displayName}` : m.id);
           selectEl.appendChild(opt);
         });
 
-        if (previousSelection && models.some((m) => m.id === previousSelection)) {
+        if (previousSelection && !isDeprecatedGeminiModel(previousSelection) && models.some((m) => m.id === previousSelection)) {
           selectEl.value = previousSelection;
         } else {
           const preferred =
-            models.find((m) => m.id === DEFAULT_GEMINI_MODEL) ||
-            models.find((m) => /^gemini-.*flash/i.test(m.id) && !/lite|8b|preview-tts|image/i.test(m.id)) ||
-            models.find((m) => /^gemini-/i.test(m.id)) ||
+            models.find((m) => m.id.toLowerCase() === DEFAULT_GEMINI_MODEL) ||
+            models.find((m) => isEligibleFallbackModel(m.id)) ||
             models[0];
           selectEl.value = preferred.id;
         }
 
-        statusEl.textContent = `נטענו ${models.length} מודלים התומכים ב-generateContent.`;
+        statusEl.textContent = `נטענו ${models.length} מודלי Gemini רלוונטיים.`;
         statusEl.className = 'text-[11px] text-emerald-400 mt-1 break-words';
       } catch (err) {
         if (!silent) {
@@ -2078,14 +2148,14 @@
 
         const requestBody = JSON.stringify({
           contents: [{ role: 'user', parts }],
-          generationConfig: { responseMimeType: 'application/json', temperature: 0.2 }
+          generationConfig: { responseMimeType: 'application/json' }
         });
 
         const timeoutMs = (selectedImage || recordedAudio) ? 35000 : 25000;
         const modelsToTry = [primaryModel];
         let fallbackLoaded = false;
         let parsed = null;
-        let lastError = null;
+        const attemptErrors = [];
 
         async function loadFallbacksIfNeeded() {
           if (fallbackLoaded) return;
@@ -2101,7 +2171,8 @@
         for (let i = 0; i < modelsToTry.length; i++) {
           const currentModel = modelsToTry[i];
           if (i > 0) {
-            setStatus(`עובר למודל גיבוי (${currentModel})...`);
+            const prevFailure = attemptErrors[attemptErrors.length - 1] || '';
+            setStatus(prevFailure ? `${prevFailure} — עובר למודל גיבוי (${currentModel})...` : `עובר למודל גיבוי (${currentModel})...`);
           }
 
           const controller = new AbortController();
@@ -2120,32 +2191,29 @@
             clearTimeout(timeoutId);
 
             if (!gemRes.ok) {
-              const errText = await gemRes.text().catch(() => '');
               const shouldFallback = [404, 429, 500, 502, 503, 504].includes(gemRes.status);
-              lastError = new Error(`שגיאת Gemini (${gemRes.status}) במודל ${currentModel}: ${errText.slice(0, 180)}`);
+              attemptErrors.push(`${currentModel}: HTTP ${gemRes.status}`);
 
               if (shouldFallback) {
                 await loadFallbacksIfNeeded();
                 if (i + 1 < modelsToTry.length) {
-                  setStatus(`המודל ${currentModel} החזיר שגיאה (${gemRes.status}) — עובר למודל גיבוי...`);
                   continue;
                 }
               }
-              throw lastError;
+              throw new Error(`כל המודלים נכשלו (${attemptErrors.join(' | ')})`);
             }
 
             const gemData = await gemRes.json();
             try {
               parsed = parseGeminiJsonResponse(gemData);
               break;
-            } catch (parseErr) {
-              lastError = new Error(`תגובת ${currentModel} לא הייתה JSON תקין (${parseErr.message})`);
+            } catch {
+              attemptErrors.push(`${currentModel}: JSON לא תקין`);
               await loadFallbacksIfNeeded();
               if (i + 1 < modelsToTry.length) {
-                setStatus(`המודל ${currentModel} החזיר פורמט לא תקין — מנסה מודל גיבוי...`);
                 continue;
               }
-              throw lastError;
+              throw new Error(`כל המודלים נכשלו (${attemptErrors.join(' | ')})`);
             }
           } catch (fetchErr) {
             clearTimeout(timeoutId);
@@ -2153,24 +2221,23 @@
             const isNetworkError = fetchErr instanceof TypeError;
 
             if (isTimeout || isNetworkError) {
-              lastError = new Error(
+              attemptErrors.push(
                 isTimeout
-                  ? `המודל ${currentModel} לא הגיב תוך ${Math.round(timeoutMs / 1000)} שניות (Timeout)`
-                  : `שגיאת רשת מול המודל ${currentModel}: ${fetchErr.message}`
+                  ? `${currentModel}: Timeout (${Math.round(timeoutMs / 1000)}s)`
+                  : `${currentModel}: ${fetchErr.message || 'Failed to fetch'}`
               );
               await loadFallbacksIfNeeded();
               if (i + 1 < modelsToTry.length) {
-                setStatus(`${lastError.message} — עובר למודל גיבוי...`);
                 continue;
               }
-              throw lastError;
+              throw new Error(`כל המודלים נכשלו (${attemptErrors.join(' | ')})`);
             }
             throw fetchErr;
           }
         }
 
         if (!parsed) {
-          throw lastError || new Error('שגיאת Gemini: לא התקבלה תשובה תקינה מאף מודל זמין.');
+          throw new Error(`כל המודלים נכשלו (${attemptErrors.join(' | ') || 'לא התקבלה תשובה תקינה'})`);
         }
 
         // Populate preview
