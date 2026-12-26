@@ -225,6 +225,14 @@
     details > summary { list-style: none; }
     details > summary::-webkit-details-marker { display: none; }
     details[open] .folder-chevron { transform: rotate(-90deg); }
+
+    /* Search Highlight */
+    mark.fts-hit {
+      background: rgba(250, 204, 21, 0.28);
+      color: #fef08a;
+      padding: 0 2px;
+      border-radius: 3px;
+    }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-100">
@@ -454,7 +462,7 @@
               <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </span>
-              <input id="librarySearch" type="text" placeholder="חיפוש בכותרת, תגיות, תיקייה או קובץ..."
+              <input id="librarySearch" type="text" placeholder="חיפוש בכותרת, תגיות ותוכן הפתקים..."
                 oninput="renderLibraryList()"
                 class="w-full bg-slate-900 border border-slate-700/90 rounded-xl pr-9 pl-9 py-2.5 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500" />
               <button id="clearSearchBtn" type="button" onclick="clearLibrarySearch()" aria-label="נקה חיפוש" title="נקה חיפוש"
@@ -713,6 +721,7 @@
     <span>לחץ שוב על חזור כדי לצאת</span>
   </div>
 
+  <script src="./fts-search.js"></script>
   <script>
     // --- Constants ---
     const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -2386,7 +2395,11 @@
         const newSha = result?.content?.sha || '';
         if (newSha) {
           const extracted = extractNoteMetadata(markdown);
+          const { body } = parseFrontmatter(markdown);
           setCachedNoteMeta(cfg, filePath, newSha, extracted);
+          if (window.SBFtsSearch?.FtsStore) {
+            await window.SBFtsSearch.FtsStore.put(cfg, filePath, newSha, markdown, extracted, body || '');
+          }
         }
 
         lastSavedFilePath = filePath;
@@ -2528,13 +2541,19 @@
 
       try {
         const treeUrl = `https://api.github.com/repos/${cfg.ghRepo}/git/trees/${encodeURIComponent(cfg.ghBranch)}?recursive=1`;
-        const res = await fetch(treeUrl, {
-          headers: {
-            Authorization: `Bearer ${cfg.ghToken}`,
-            Accept: 'application/vnd.github+json'
-          },
-          cache: 'no-store'
-        });
+        const ftsPromise = window.SBFtsSearch?.FtsStore
+          ? window.SBFtsSearch.FtsStore.getAllForRepo(cfg)
+          : Promise.resolve(new Map());
+        const [res, ftsMap] = await Promise.all([
+          fetch(treeUrl, {
+            headers: {
+              Authorization: `Bearer ${cfg.ghToken}`,
+              Accept: 'application/vnd.github+json'
+            },
+            cache: 'no-store'
+          }),
+          ftsPromise
+        ]);
 
         if (res.status === 404 || res.status === 409) {
           allRepoBlobs = [];
@@ -2570,24 +2589,36 @@
             const name = lastSlash === -1 ? item.path : item.path.slice(lastSlash + 1);
             const cacheKey = buildMetaCacheKey(cfg, item.path);
             const cached = cacheMap[cacheKey];
-            const meta = (cached && cached.sha === item.sha) ? cached : null;
+            const lsMeta = (cached && cached.sha === item.sha) ? cached : null;
+            const ftsRec = ftsMap.get(item.path);
+            const ftsHit = Boolean(ftsRec && ftsRec.sha === item.sha && typeof ftsRec.bodyText === 'string');
             return {
               path: item.path,
               folder,
               name,
               sha: item.sha,
-              meta
+              meta: ftsHit ? (ftsRec.meta || lsMeta) : lsMeta,
+              bodyText: ftsHit ? ftsRec.bodyText : '',
+              rawMarkdown: ftsHit ? (ftsRec.rawMarkdown || '') : '',
+              bodyHydrated: ftsHit
             };
           });
 
         pruneMetaCacheForRepo(cfg, validMdPaths);
+        const staleFtsPaths = [];
+        for (const cachedPath of ftsMap.keys()) {
+          if (!validMdPaths.has(cachedPath)) staleFtsPaths.push(cachedPath);
+        }
+        if (staleFtsPaths.length > 0 && window.SBFtsSearch?.FtsStore) {
+          window.SBFtsSearch.FtsStore.remove(cfg, staleFtsPaths);
+        }
 
         libraryLoaded = true;
         libraryNeedsRefresh = false;
         setBoxStatus('libraryStatus', '', 'info');
         renderLibraryList();
 
-        const uncached = libraryFiles.filter((f) => !f.meta);
+        const uncached = libraryFiles.filter((f) => !f.meta || !f.bodyHydrated);
         if (uncached.length > 0) {
           hydrateLibraryMetadata(cfg, uncached);
         } else {
@@ -2609,7 +2640,7 @@
       const total = filesToFetch.length;
       let completed = 0;
 
-      progressEl.textContent = `טוען כותרות (0/${total})...`;
+      progressEl.textContent = `ממפתח תוכן לחיפוש (0/${total})...`;
       progressEl.classList.remove('hidden');
 
       let cursor = 0;
@@ -2631,8 +2662,15 @@
               const blobData = await blobRes.json();
               const rawMarkdown = base64ToUtf8(blobData.content || '');
               const extracted = extractNoteMetadata(rawMarkdown);
+              const { body } = parseFrontmatter(rawMarkdown);
               file.meta = { sha: file.sha, ...extracted };
+              file.bodyText = body || '';
+              file.rawMarkdown = rawMarkdown;
+              file.bodyHydrated = true;
               setCachedNoteMeta(cfg, file.path, file.sha, extracted);
+              if (window.SBFtsSearch?.FtsStore) {
+                await window.SBFtsSearch.FtsStore.put(cfg, file.path, file.sha, rawMarkdown, extracted, file.bodyText);
+              }
               updateSingleNoteRowInDom(file);
             }
           } catch {
@@ -2640,7 +2678,11 @@
           } finally {
             completed++;
             if (runId === hydrationRunId) {
-              progressEl.textContent = `טוען כותרות (${completed}/${total})...`;
+              progressEl.textContent = `ממפתח תוכן לחיפוש (${completed}/${total})...`;
+              const activeQuery = (document.getElementById('librarySearch')?.value || '').trim();
+              if (activeQuery && completed % 5 === 0) {
+                renderLibraryList();
+              }
             }
           }
         }
@@ -2716,21 +2758,35 @@
     }
 
     function renderLibraryList() {
-      const query = (document.getElementById('librarySearch').value || '').trim().toLowerCase();
-      document.getElementById('clearSearchBtn').classList.toggle('hidden', !query);
+      const rawQuery = (document.getElementById('librarySearch').value || '').trim();
+      const query = rawQuery.toLowerCase();
+      document.getElementById('clearSearchBtn').classList.toggle('hidden', !rawQuery);
 
       const foldersEl = document.getElementById('libraryFolders');
       const statsEl = document.getElementById('libraryStats');
 
       const visibleFiles = libraryFiles.filter((f) => !shouldHideFileInLibrary(f));
+      const fts = window.SBFtsSearch;
+      const tokens = fts ? fts.tokenizeQuery(rawQuery) : (query ? query.split(/\s+/).filter(Boolean) : []);
+      const matchMap = new Map();
 
-      const filtered = query
+      const filtered = tokens.length > 0
         ? visibleFiles.filter((f) => {
+            if (fts) {
+              const res = fts.matchNoteQuery(f, tokens);
+              if (res.matched) {
+                matchMap.set(f.path, res);
+                return true;
+              }
+              return false;
+            }
             const title = (f.meta?.title || '').toLowerCase();
             const tags = (f.meta?.tags || []).join(' ').toLowerCase();
+            const body = (f.bodyText || '').toLowerCase();
             return (
               title.includes(query) ||
               tags.includes(query) ||
+              body.includes(query) ||
               f.name.toLowerCase().includes(query) ||
               f.folder.toLowerCase().includes(query) ||
               f.path.toLowerCase().includes(query)
@@ -2794,7 +2850,13 @@
       foldersEl.innerHTML = '';
 
       for (const folderName of folderNames) {
-        const files = grouped.get(folderName).sort(sortNotesNewestFirst);
+        const files = grouped.get(folderName).sort((a, b) => {
+          if (tokens.length > 0) {
+            const scoreDiff = (matchMap.get(b.path)?.score || 0) - (matchMap.get(a.path)?.score || 0);
+            if (scoreDiff !== 0) return scoreDiff;
+          }
+          return sortNotesNewestFirst(a, b);
+        });
 
         const details = document.createElement('details');
         details.setAttribute('data-folder', folderName);
@@ -2885,10 +2947,14 @@
         list.className = 'divide-y divide-slate-800/75 border-t border-slate-800';
 
         for (const file of files) {
+          const snippet = (tokens.length > 0 && fts)
+            ? fts.buildSnippetFragment(file.bodyText, rawQuery)
+            : null;
+
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.setAttribute('data-note-path', file.path);
-          btn.className = 'w-full text-right px-3.5 py-2.5 hover:bg-slate-800/70 active:bg-slate-800 flex items-center justify-between gap-2.5 transition group';
+          btn.className = `w-full text-right px-3.5 py-2.5 hover:bg-slate-800/70 active:bg-slate-800 flex ${snippet ? 'items-start' : 'items-center'} justify-between gap-2.5 transition group`;
           btn.onclick = () => openMarkdownFile(file.path);
 
           const typeInfo = detectNoteContentType(file);
@@ -2896,22 +2962,27 @@
           const iconWrap = document.createElement('span');
           iconWrap.setAttribute('data-role', 'note-icon');
           iconWrap.title = typeInfo.label;
-          iconWrap.className = `shrink-0 flex items-center justify-center ${typeInfo.colorClass}`;
+          iconWrap.className = `shrink-0 flex items-center justify-center ${snippet ? 'mt-0.5 ' : ''}${typeInfo.colorClass}`;
           iconWrap.appendChild(createSvgIcon(typeInfo.icon, 'w-4 h-4'));
+
+          const textCol = document.createElement('div');
+          textCol.className = 'flex-1 min-w-0';
 
           const titleSpan = document.createElement('span');
           titleSpan.setAttribute('data-role', 'note-title');
           const hasTitle = Boolean(file.meta?.title);
-          titleSpan.className = hasTitle
-            ? 'flex-1 min-w-0 text-sm text-slate-100 group-hover:text-white truncate'
-            : 'flex-1 min-w-0 text-sm text-slate-400 group-hover:text-slate-200 truncate' + (file.meta ? '' : ' animate-pulse');
+          titleSpan.className = (hasTitle
+            ? 'block text-sm text-slate-100 group-hover:text-white truncate'
+            : 'block text-sm text-slate-400 group-hover:text-slate-200 truncate' + (file.meta ? '' : ' animate-pulse'));
           titleSpan.textContent = file.meta?.title || getFallbackDisplayName(file);
+          textCol.appendChild(titleSpan);
+          if (snippet) textCol.appendChild(snippet);
 
           const arrowWrap = document.createElement('span');
-          arrowWrap.className = 'text-slate-500 group-hover:text-indigo-300 shrink-0 transition';
+          arrowWrap.className = `text-slate-500 group-hover:text-indigo-300 shrink-0 transition${snippet ? ' mt-0.5' : ''}`;
           arrowWrap.appendChild(createSvgIcon('chevronLeft', 'w-4 h-4'));
 
-          btn.append(iconWrap, titleSpan, arrowWrap);
+          btn.append(iconWrap, textCol, arrowWrap);
           list.appendChild(btn);
         }
 
@@ -3109,13 +3180,20 @@
         currentOpenFileRawMarkdown = newMarkdown;
 
         const extracted = extractNoteMetadata(newMarkdown);
+        const { body } = parseFrontmatter(newMarkdown);
         currentOpenFileTitle = extracted.title || currentOpenFilePath.split('/').pop().replace(/\.md$/i, '');
         setCachedNoteMeta(cfg, currentOpenFilePath, updatedSha, extracted);
+        if (window.SBFtsSearch?.FtsStore) {
+          await window.SBFtsSearch.FtsStore.put(cfg, currentOpenFilePath, updatedSha, newMarkdown, extracted, body || '');
+        }
 
         const entry = libraryFiles.find((f) => f.path === currentOpenFilePath);
         if (entry) {
           entry.sha = updatedSha;
           entry.meta = { sha: updatedSha, ...extracted };
+          entry.bodyText = body || '';
+          entry.rawMarkdown = newMarkdown;
+          entry.bodyHydrated = true;
         }
         const blobEntry = allRepoBlobs.find((b) => b.path === currentOpenFilePath);
         if (blobEntry) {
@@ -3240,6 +3318,9 @@
           await deleteGithubFile(cfg, action.path, action.sha, `Delete note: ${action.path}`);
 
           deleteCachedNoteMeta(cfg, [action.path]);
+          if (window.SBFtsSearch?.FtsStore) {
+            await window.SBFtsSearch.FtsStore.remove(cfg, [action.path]);
+          }
           libraryFiles = libraryFiles.filter((f) => f.path !== action.path);
           allRepoBlobs = allRepoBlobs.filter((b) => b.path !== action.path);
 
@@ -3262,6 +3343,9 @@
 
           const deletedSet = new Set(deletedPaths);
           deleteCachedNoteMeta(cfg, deletedPaths);
+          if (window.SBFtsSearch?.FtsStore) {
+            await window.SBFtsSearch.FtsStore.remove(cfg, deletedPaths);
+          }
           libraryFiles = libraryFiles.filter((f) => !deletedSet.has(f.path));
           allRepoBlobs = allRepoBlobs.filter((b) => !deletedSet.has(b.path));
           folderOpenState.delete(action.folder);
@@ -3573,11 +3657,18 @@
 
         if (sha) {
           const extracted = extractNoteMetadata(rawMarkdown);
+          const { body } = parseFrontmatter(rawMarkdown);
           setCachedNoteMeta(cfg, filePath, sha, extracted);
+          if (window.SBFtsSearch?.FtsStore) {
+            await window.SBFtsSearch.FtsStore.put(cfg, filePath, sha, rawMarkdown, extracted, body || '');
+          }
           const entry = libraryFiles.find((f) => f.path === filePath);
           if (entry) {
             entry.sha = sha;
             entry.meta = { sha, ...extracted };
+            entry.bodyText = body || '';
+            entry.rawMarkdown = rawMarkdown;
+            entry.bodyHydrated = true;
           }
         }
 
