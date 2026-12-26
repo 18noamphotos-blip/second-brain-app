@@ -29,8 +29,6 @@ function isDeprecatedGeminiModel(modelId) {
   if (/^gemini-(?:1\.0|1\.5|2\.0)-/i.test(id)) return true;
   return false;
 }
-const FTS_DB_NAME = 'second_brain_fts_v1';
-const FTS_STORE_NAME = 'notes';
 const HYDRATION_CONCURRENCY = 5;
 const MAX_IMAGE_DIMENSION = 1600;
 const IMAGE_JPEG_QUALITY = 0.82;
@@ -244,126 +242,8 @@ const GitHubStorage = {
   }
 };
 
-// --- IndexedDB Full-Text Search Store ---
-const FtsStore = {
-  dbPromise: null,
-  memoryFallback: new Map(),
-
-  open() {
-    if (this.dbPromise) return this.dbPromise;
-    this.dbPromise = new Promise((resolve) => {
-      if (!('indexedDB' in window)) {
-        resolve(null);
-        return;
-      }
-      try {
-        const req = indexedDB.open(FTS_DB_NAME, 1);
-        req.onupgradeneeded = () => {
-          const db = req.result;
-          if (!db.objectStoreNames.contains(FTS_STORE_NAME)) {
-            db.createObjectStore(FTS_STORE_NAME, { keyPath: 'key' });
-          }
-        };
-        req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      } catch {
-        resolve(null);
-      }
-    });
-    return this.dbPromise;
-  },
-
-  buildKey(cfg, path) {
-    return `${cfg.ghRepo}:${cfg.ghBranch}:${path}`;
-  },
-
-  async getAllForRepo(cfg) {
-    const prefix = `${cfg.ghRepo}:${cfg.ghBranch}:`;
-    const db = await this.open();
-    if (!db) {
-      const map = new Map();
-      for (const [k, v] of this.memoryFallback.entries()) {
-        if (k.startsWith(prefix)) map.set(k.slice(prefix.length), v);
-      }
-      return map;
-    }
-    return new Promise((resolve) => {
-      const map = new Map();
-      try {
-        const tx = db.transaction(FTS_STORE_NAME, 'readonly');
-        const store = tx.objectStore(FTS_STORE_NAME);
-        const req = store.openCursor();
-        req.onsuccess = (e) => {
-          const cursor = e.target.result;
-          if (cursor) {
-            if (typeof cursor.key === 'string' && cursor.key.startsWith(prefix)) {
-              map.set(cursor.key.slice(prefix.length), cursor.value);
-            }
-            cursor.continue();
-          } else {
-            resolve(map);
-          }
-        };
-        req.onerror = () => resolve(map);
-      } catch {
-        resolve(map);
-      }
-    });
-  },
-
-  async put(cfg, path, sha, rawMarkdown, meta, bodyText) {
-    const key = this.buildKey(cfg, path);
-    const record = { key, sha, rawMarkdown, meta, bodyText };
-    this.memoryFallback.set(key, record);
-    const db = await this.open();
-    if (!db) return;
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(FTS_STORE_NAME, 'readwrite');
-        tx.objectStore(FTS_STORE_NAME).put(record);
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      } catch {
-        resolve();
-      }
-    });
-  },
-
-  async remove(cfg, paths) {
-    const db = await this.open();
-    for (const p of paths) {
-      this.memoryFallback.delete(this.buildKey(cfg, p));
-    }
-    if (!db || paths.length === 0) return;
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(FTS_STORE_NAME, 'readwrite');
-        const store = tx.objectStore(FTS_STORE_NAME);
-        for (const p of paths) store.delete(this.buildKey(cfg, p));
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      } catch {
-        resolve();
-      }
-    });
-  },
-
-  async clearAll() {
-    this.memoryFallback.clear();
-    const db = await this.open();
-    if (!db) return;
-    return new Promise((resolve) => {
-      try {
-        const tx = db.transaction(FTS_STORE_NAME, 'readwrite');
-        tx.objectStore(FTS_STORE_NAME).clear();
-        tx.oncomplete = () => resolve();
-        tx.onerror = () => resolve();
-      } catch {
-        resolve();
-      }
-    });
-  }
-};
+// --- Shared IndexedDB Full-Text Search Store (from fts-search.js) ---
+const FtsStore = window.SBFtsSearch.FtsStore;
 
 // --- Encoding & Path Helpers ---
 function utf8ToBase64(str) {
@@ -989,36 +869,17 @@ function renderSidebar(visible) {
   }
 }
 
-function buildSnippetFragment(bodyText, query) {
-  if (!bodyText || !query) return null;
-  const plain = bodyText.replace(/[#*_`>\[\]()!]/g, ' ').replace(/\s+/g, ' ').trim();
-  const idx = plain.toLowerCase().indexOf(query.toLowerCase());
-  if (idx === -1) return null;
-
-  const start = Math.max(0, idx - 42);
-  const end = Math.min(plain.length, idx + query.length + 68);
-  const before = (start > 0 ? '...' : '') + plain.slice(start, idx);
-  const match = plain.slice(idx, idx + query.length);
-  const after = plain.slice(idx + query.length, end) + (end < plain.length ? '...' : '');
-
-  const p = document.createElement('p');
-  p.className = 'text-[11px] text-slate-400 leading-relaxed line-clamp-2 mt-1';
-  p.append(document.createTextNode(before));
-  const mark = document.createElement('mark');
-  mark.className = 'fts-hit';
-  mark.textContent = match;
-  p.append(mark, document.createTextNode(after));
-  return p;
-}
-
 function renderNotesList() {
   const visible = getVisibleNotes();
   const dateDays = document.getElementById('dateFilterSelect')?.value || 'all';
   const sortOrder = document.getElementById('sortOrderSelect')?.value || 'newest';
-  const q = searchQuery.trim().toLowerCase();
+  const rawQuery = searchQuery.trim();
+  const fts = window.SBFtsSearch;
+  const tokens = fts.tokenizeQuery(rawQuery);
+  const matchScores = new Map();
 
-  document.getElementById('dashClearSearchBtn').classList.toggle('hidden', !q);
-  const hasFilters = activeFolderFilter !== '__ALL__' || activeTypeFilter !== 'all' || Boolean(activeTagFilter) || dateDays !== 'all' || Boolean(q);
+  document.getElementById('dashClearSearchBtn').classList.toggle('hidden', !rawQuery);
+  const hasFilters = activeFolderFilter !== '__ALL__' || activeTypeFilter !== 'all' || Boolean(activeTagFilter) || dateDays !== 'all' || Boolean(rawQuery);
   document.getElementById('resetAllFiltersBtn').classList.toggle('hidden', !hasFilters);
 
   const nowMs = Date.now();
@@ -1033,19 +894,19 @@ function renderNotesList() {
       const dMs = dStr ? Date.parse(dStr) : NaN;
       if (isNaN(dMs) || dMs < cutoffMs) return false;
     }
-    if (q) {
-      const title = (n.meta?.title || '').toLowerCase();
-      const tags = (n.meta?.tags || []).join(' ').toLowerCase();
-      const body = (n.bodyText || '').toLowerCase();
-      const path = (n.path || '').toLowerCase();
-      if (!title.includes(q) && !tags.includes(q) && !body.includes(q) && !path.includes(q)) {
-        return false;
-      }
+    if (tokens.length > 0) {
+      const res = fts.matchNoteQuery(n, tokens);
+      if (!res.matched) return false;
+      matchScores.set(n.path, res.score);
     }
     return true;
   });
 
   filtered.sort((a, b) => {
+    if (tokens.length > 0) {
+      const scoreDiff = (matchScores.get(b.path) || 0) - (matchScores.get(a.path) || 0);
+      if (scoreDiff !== 0) return scoreDiff;
+    }
     if (sortOrder === 'title') {
       return (a.meta?.title || a.name).localeCompare(b.meta?.title || b.name, 'he', { numeric: true });
     }
@@ -1151,8 +1012,8 @@ function renderNotesList() {
     }
     btn.appendChild(metaRow);
 
-    if (q) {
-      const snippet = buildSnippetFragment(note.bodyText, q);
+    if (tokens.length > 0) {
+      const snippet = fts.buildSnippetFragment(note.bodyText, rawQuery);
       if (snippet) btn.appendChild(snippet);
     }
 
