@@ -58,6 +58,12 @@ function test(name, fn) {
   console.log(`PASS: ${name}`);
 }
 
+async function asyncTest(name, fn) {
+  await fn();
+  passed++;
+  console.log(`PASS: ${name}`);
+}
+
 // --- 1. Syntax & Script Load Order ---
 const indexHtml = read('index.html');
 const dashHtml = read('dashboard.html');
@@ -139,6 +145,91 @@ test('core-utils: parseFrontmatter, extractNoteMetadata & detectNoteContentType'
   assert.equal(CU.detectNoteContentType({ name: 'test.md', meta: ext }).key, 'prompt');
   assert.equal(CU.resolveRepoRelativePath('notes/a.md', '../assets/pic.png'), 'assets/pic.png');
   assert.equal(CU.getMimeTypeFromPath('assets/pic.webp'), 'image/webp');
+});
+
+await asyncTest('core-utils: escapeHtml, SVG_PATHS, revokeBlobUrls, checkGithubRepoPrivacy & loadPrivateImagesIntoContainer', async () => {
+  assert.equal(CU.escapeHtml('<script>"\'&</script>'), '&lt;script&gt;&quot;&#39;&amp;&lt;/script&gt;');
+  for (const k of ['copy', 'folder', 'share2', 'calendar', 'search']) {
+    assert.ok(typeof CU.SVG_PATHS[k] === 'string' && CU.SVG_PATHS[k].length > 0, `Missing SVG_PATHS.${k}`);
+  }
+
+  const revoked = [];
+  const prevUrl = coreSandbox.URL;
+  coreSandbox.URL = {
+    revokeObjectURL: (u) => revoked.push(u),
+    createObjectURL: (b) => `blob://mock-${revoked.length}-${b.size || 1}`
+  };
+  coreSandbox.Blob = Blob;
+  const list = ['blob://a', 'blob://b'];
+  CU.revokeBlobUrls(list);
+  assert.deepEqual(revoked, ['blob://a', 'blob://b']);
+  assert.equal(list.length, 0);
+
+  // checkGithubRepoPrivacy
+  const cfg = { ghRepo: 'owner/repo', ghBranch: 'main', ghToken: 'tok' };
+  coreSandbox.fetch = async () => ({ ok: true, json: async () => ({ private: true }) });
+  assert.equal(await CU.checkGithubRepoPrivacy(cfg), 'private');
+  coreSandbox.fetch = async () => ({ ok: true, json: async () => ({ private: false }) });
+  assert.equal(await CU.checkGithubRepoPrivacy(cfg), 'public');
+  coreSandbox.fetch = async () => ({ ok: false, status: 404 });
+  assert.equal(await CU.checkGithubRepoPrivacy(cfg), 'error');
+  coreSandbox.fetch = async () => { throw new Error('network'); };
+  assert.equal(await CU.checkGithubRepoPrivacy(cfg), 'error');
+
+  // loadPrivateImagesIntoContainer: stale image skipped, active image loaded & cached
+  let fetchCalls = 0;
+  const cache = new Map();
+  const activeUrls = [];
+  const makeImgContainer = () => {
+    let removed = false;
+    const ph = {
+      classList: { contains: (c) => c === 'gh-img-loader' },
+      remove: () => { removed = true; },
+      className: '',
+      textContent: ''
+    };
+    const img = {
+      src: '',
+      getAttribute: (k) => (k === 'data-gh-src' ? '../assets/a.png' : null),
+      previousElementSibling: ph,
+      classList: { remove: () => {} }
+    };
+    return {
+      querySelectorAll: () => [img],
+      img,
+      wasRemoved: () => removed
+    };
+  };
+  const fetcher = async () => {
+    fetchCalls++;
+    return { base64: Buffer.from('pngdata').toString('base64') };
+  };
+
+  const stale = makeImgContainer();
+  await CU.loadPrivateImagesIntoContainer(stale, 'notes/x.md', cfg, {
+    fetchFileBase64: fetcher,
+    blobCache: cache,
+    activeBlobUrls: activeUrls,
+    isStillActive: () => false
+  });
+  assert.equal(fetchCalls, 1);
+  assert.equal(stale.img.src, '');
+  assert.equal(stale.wasRemoved(), false);
+  assert.equal(activeUrls.length, 0);
+
+  const live = makeImgContainer();
+  await CU.loadPrivateImagesIntoContainer(live, 'notes/x.md', cfg, {
+    fetchFileBase64: fetcher,
+    blobCache: cache,
+    activeBlobUrls: activeUrls,
+    isStillActive: () => true
+  });
+  assert.equal(fetchCalls, 1, 'Expected blob cache hit on second load');
+  assert.ok(live.img.src.startsWith('blob://mock-'));
+  assert.equal(live.wasRemoved(), true);
+  assert.equal(activeUrls.length, 1);
+
+  coreSandbox.URL = prevUrl;
 });
 
 // --- 3. fts-search.js Unit Tests ---

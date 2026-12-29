@@ -26,40 +26,15 @@ const {
   detectNoteContentType: detectNoteType,
   readFileAsDataUrl,
   compressImageFile,
-  setBoxStatus
+  setBoxStatus,
+  SVG_PATHS,
+  createSvgIcon,
+  checkGithubRepoPrivacy,
+  revokeBlobUrls,
+  loadPrivateImagesIntoContainer
 } = window.SBCoreUtils;
 
 const HYDRATION_CONCURRENCY = 5;
-
-// --- Inline SVG Icons ---
-const SVG_PATHS = {
-  copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
-  check: '<polyline points="20 6 9 17 4 12"/>',
-  folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
-  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
-  fileText: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
-  link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
-  mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
-  image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
-  sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
-  calendar: '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
-  externalLink: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>',
-  share2: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>'
-};
-
-function createSvgIcon(name, className = 'w-4 h-4') {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24');
-  svg.setAttribute('fill', 'none');
-  svg.setAttribute('stroke', 'currentColor');
-  svg.setAttribute('stroke-width', '2');
-  svg.setAttribute('stroke-linecap', 'round');
-  svg.setAttribute('stroke-linejoin', 'round');
-  svg.setAttribute('aria-hidden', 'true');
-  svg.setAttribute('class', className);
-  svg.innerHTML = SVG_PATHS[name] || SVG_PATHS.fileText;
-  return svg;
-}
 
 // --- Application State ---
 let isRepoVerifiedPrivate = false;
@@ -105,13 +80,9 @@ const GitHubStorage = {
   },
 
   async checkPrivacy(cfg) {
-    const res = await fetch(`https://api.github.com/repos/${cfg.ghRepo}`, {
-      headers: this.headers(cfg),
-      cache: 'no-store'
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
-    return data.private === true;
+    const status = await checkGithubRepoPrivacy(cfg);
+    if (status === 'error') throw new Error('HTTP error checking privacy');
+    return status === 'private';
   },
 
   async getTree(cfg) {
@@ -359,16 +330,10 @@ async function verifyRepoPrivacy() {
     return false;
   }
   updateHeaderStatus('checking', cfg.ghRepo);
-  try {
-    const isPriv = await GitHubStorage.checkPrivacy(cfg);
-    isRepoVerifiedPrivate = isPriv;
-    updateHeaderStatus(isPriv ? 'private' : 'public', cfg.ghRepo);
-    return isPriv;
-  } catch {
-    isRepoVerifiedPrivate = false;
-    updateHeaderStatus('error', cfg.ghRepo);
-    return false;
-  }
+  const status = await checkGithubRepoPrivacy(cfg);
+  isRepoVerifiedPrivate = status === 'private';
+  updateHeaderStatus(status, cfg.ghRepo);
+  return isRepoVerifiedPrivate;
 }
 
 async function ensurePrivateRepoBeforeWrite() {
@@ -987,13 +952,6 @@ function showOverview() {
   renderNotesList();
 }
 
-function revokeActiveReaderBlobUrls() {
-  for (const url of activeReaderBlobUrls) {
-    try { URL.revokeObjectURL(url); } catch {}
-  }
-  activeReaderBlobUrls = [];
-}
-
 // --- Open & Render Note ---
 async function openNote(filePath) {
   if (!confirmDiscardIfDirty()) return;
@@ -1091,12 +1049,17 @@ async function renderMarkdownInto(containerEl, markdownBody, mdFilePath, cfg) {
     window.SBContactActions.linkifyContactsInContainer(containerEl);
   }
   if (mdFilePath && cfg?.ghToken) {
-    await loadPrivateImages(containerEl, mdFilePath, cfg);
+    await loadPrivateImagesIntoContainer(containerEl, mdFilePath, cfg, {
+      fetchFileBase64: (c, p) => GitHubStorage.getFileBase64(c, p),
+      blobCache: privateImageBlobCache,
+      activeBlobUrls: activeReaderBlobUrls,
+      isStillActive: () => !mdFilePath || !currentNotePath || currentNotePath === mdFilePath
+    });
   }
 }
 
 async function renderReaderView(filePath, rawMarkdown, cfg) {
-  revokeActiveReaderBlobUrls();
+  revokeBlobUrls(activeReaderBlobUrls);
   const { meta, body } = parseFrontmatter(rawMarkdown);
   const extracted = extractNoteMetadata(rawMarkdown);
   const title = extracted.title || filePath.split('/').pop().replace(/\.md$/i, '');
@@ -1170,35 +1133,6 @@ async function renderReaderView(filePath, rawMarkdown, cfg) {
     }
   }
   await renderMarkdownInto(document.getElementById('readerContent'), bodyToRender, filePath, cfg);
-}
-
-async function loadPrivateImages(containerEl, mdFilePath, cfg) {
-  const imgs = Array.from(containerEl.querySelectorAll('img[data-gh-src]'));
-  if (imgs.length === 0) return;
-  await Promise.all(imgs.map(async (img) => {
-    const origSrc = img.getAttribute('data-gh-src');
-    const ph = img.previousElementSibling?.classList.contains('gh-img-loader') ? img.previousElementSibling : null;
-    try {
-      const repoPath = resolveRepoRelativePath(mdFilePath, origSrc);
-      const cacheKey = `${cfg.ghRepo}:${cfg.ghBranch}:${repoPath}`;
-      let blob = privateImageBlobCache.get(cacheKey);
-      if (!blob) {
-        const { base64 } = await GitHubStorage.getFileBase64(cfg, repoPath);
-        blob = new Blob([base64ToUint8Array(base64)], { type: getMimeTypeFromPath(repoPath) });
-        privateImageBlobCache.set(cacheKey, blob);
-      }
-      const objectUrl = URL.createObjectURL(blob);
-      activeReaderBlobUrls.push(objectUrl);
-      img.src = objectUrl;
-      img.classList.remove('hidden');
-      if (ph) ph.remove();
-    } catch (err) {
-      if (ph) {
-        ph.className = 'my-3 px-4 py-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 text-center';
-        ph.textContent = `לא ניתן לטעון תמונה (${origSrc}): ${err.message}`;
-      }
-    }
-  }));
 }
 
 function enhanceCodeBlocks(containerEl) {

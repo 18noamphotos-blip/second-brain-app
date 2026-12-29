@@ -94,13 +94,13 @@
     throw new Error('לא ניתן לקרוא קובץ מ-GitHub');
   }
 
-  function stripQuotes(str) {
+  const stripQuotes = (window.SBCoreUtils && window.SBCoreUtils.stripQuotes) || ((str) => {
     const s = (str || '').trim();
     if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
       return s.slice(1, -1).trim();
     }
     return s;
-  }
+  });
 
   function parseFm(rawMarkdown) {
     const cleaned = (rawMarkdown || '').replace(/^\uFEFF/, '');
@@ -138,14 +138,12 @@
     return { meta, body };
   }
 
-  function escapeHtml(str) {
-    return (str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
+  const escapeHtml = (window.SBCoreUtils && window.SBCoreUtils.escapeHtml) || ((str) => (str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;'));
 
   function markdownToPlainText(md) {
     return (md || '')

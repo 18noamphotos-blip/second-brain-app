@@ -365,12 +365,123 @@
     box.textContent = msg;
   }
 
+  function escapeHtml(str) {
+    return (str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  // --- Inline Lucide SVG Helpers (100% Offline PWA Reliable) ---
+  const SVG_PATHS = {
+    copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+    check: '<polyline points="20 6 9 17 4 12"/>',
+    folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+    chevronLeft: '<path d="m15 18-6-6 6-6"/>',
+    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
+    fileText: '<path d="M14.5 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7.5L14.5 2z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/>',
+    link: '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+    mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+    square: '<rect width="14" height="14" x="5" y="5" rx="2"/>',
+    image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    sparkles: '<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>',
+    calendar: '<rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/>',
+    externalLink: '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" x2="21" y1="14" y2="3"/>',
+    inbox: '<polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    share2: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/>'
+  };
+
+  function createSvgIcon(name, className = 'w-4 h-4') {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', className);
+    svg.innerHTML = SVG_PATHS[name] || SVG_PATHS.fileText;
+    return svg;
+  }
+
+  async function checkGithubRepoPrivacy(cfg) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${cfg.ghRepo}`, {
+        headers: {
+          Authorization: `Bearer ${cfg.ghToken}`,
+          Accept: 'application/vnd.github+json'
+        },
+        cache: 'no-store'
+      });
+      if (!res.ok) return 'error';
+      const repoData = await res.json();
+      return repoData.private === true ? 'private' : 'public';
+    } catch {
+      return 'error';
+    }
+  }
+
+  function revokeBlobUrls(urlList) {
+    if (!Array.isArray(urlList)) return;
+    for (const url of urlList) {
+      try { URL.revokeObjectURL(url); } catch {}
+    }
+    urlList.length = 0;
+  }
+
+  async function loadPrivateImagesIntoContainer(containerEl, mdFilePath, cfg, options = {}) {
+    const { fetchFileBase64, blobCache, activeBlobUrls, isStillActive } = options;
+    const privateImgs = Array.from(containerEl.querySelectorAll('img[data-gh-src]'));
+    if (privateImgs.length === 0) return;
+
+    await Promise.all(
+      privateImgs.map(async (img) => {
+        const origSrc = img.getAttribute('data-gh-src');
+        const placeholder = img.previousElementSibling?.classList.contains('gh-img-loader')
+          ? img.previousElementSibling
+          : null;
+
+        try {
+          const repoImgPath = resolveRepoRelativePath(mdFilePath, origSrc);
+          const cacheKey = `${cfg.ghRepo}:${cfg.ghBranch}:${repoImgPath}`;
+          let blob = blobCache ? blobCache.get(cacheKey) : undefined;
+
+          if (!blob) {
+            const { base64 } = await fetchFileBase64(cfg, repoImgPath);
+            const bytes = base64ToUint8Array(base64);
+            const mimeType = getMimeTypeFromPath(repoImgPath);
+            blob = new Blob([bytes], { type: mimeType });
+            if (blobCache) blobCache.set(cacheKey, blob);
+          }
+
+          if (typeof isStillActive === 'function' && !isStillActive()) return;
+
+          const objectUrl = URL.createObjectURL(blob);
+          if (Array.isArray(activeBlobUrls)) activeBlobUrls.push(objectUrl);
+          img.src = objectUrl;
+          img.classList.remove('hidden');
+          if (placeholder) placeholder.remove();
+        } catch (err) {
+          if (placeholder) {
+            placeholder.className = 'my-3 px-4 py-3 rounded-xl bg-red-950/40 border border-red-500/30 text-xs text-red-200 text-center';
+            placeholder.textContent = `לא ניתן לטעון תמונה (${origSrc}): ${err.message}`;
+          }
+        }
+      })
+    );
+  }
+
   window.SBCoreUtils = {
     DEFAULT_GEMINI_MODEL,
     DEPRECATED_GEMINI_MODELS,
     STATIC_FALLBACK_GEMINI_MODELS,
     MAX_IMAGE_DIMENSION,
     IMAGE_JPEG_QUALITY,
+    SVG_PATHS,
     isDeprecatedGeminiModel,
     getConfig,
     utf8ToBase64,
@@ -386,6 +497,11 @@
     detectNoteContentType,
     readFileAsDataUrl,
     compressImageFile,
-    setBoxStatus
+    setBoxStatus,
+    escapeHtml,
+    createSvgIcon,
+    checkGithubRepoPrivacy,
+    revokeBlobUrls,
+    loadPrivateImagesIntoContainer
   };
 })();
