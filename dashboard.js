@@ -1250,8 +1250,14 @@ async function renderMarkdownInto(containerEl, markdownBody, mdFilePath, cfg) {
   const parser = new DOMParser();
   const doc = parser.parseFromString(html, 'text/html');
   doc.body.querySelectorAll('a[href]').forEach((a) => {
-    a.setAttribute('target', '_blank');
-    a.setAttribute('rel', 'noopener noreferrer');
+    const href = (a.getAttribute('href') || '').trim();
+    if (/^https?:/i.test(href)) {
+      a.setAttribute('target', '_blank');
+      a.setAttribute('rel', 'noopener noreferrer');
+    } else {
+      a.removeAttribute('target');
+      a.removeAttribute('rel');
+    }
   });
 
   doc.body.querySelectorAll('img').forEach((img) => {
@@ -1269,6 +1275,9 @@ async function renderMarkdownInto(containerEl, markdownBody, mdFilePath, cfg) {
   containerEl.innerHTML = '';
   while (doc.body.firstChild) containerEl.appendChild(doc.body.firstChild);
   enhanceCodeBlocks(containerEl);
+  if (window.SBContactActions) {
+    window.SBContactActions.linkifyContactsInContainer(containerEl);
+  }
   if (mdFilePath && cfg?.ghToken) {
     await loadPrivateImages(containerEl, mdFilePath, cfg);
   }
@@ -1294,6 +1303,7 @@ async function renderReaderView(filePath, rawMarkdown, cfg) {
     detailsEl.appendChild(sp);
   }
   if (meta?.source) {
+    const singleContact = window.SBContactActions?.detectSingleContact(meta.source);
     if (/^https?:\/\//i.test(meta.source)) {
       const a = document.createElement('a');
       a.href = meta.source;
@@ -1301,6 +1311,15 @@ async function renderReaderView(filePath, rawMarkdown, cfg) {
       a.rel = 'noopener noreferrer';
       a.className = 'inline-flex items-center gap-1.5 bg-indigo-950/60 hover:bg-indigo-900/60 border border-indigo-500/35 px-2.5 py-1 rounded-lg text-indigo-200 transition';
       a.append(createSvgIcon('link', 'w-3.5 h-3.5'), document.createTextNode('קישור מקור'), createSvgIcon('externalLink', 'w-3 h-3'));
+      detailsEl.appendChild(a);
+    } else if (singleContact) {
+      const a = document.createElement('a');
+      a.href = singleContact.href;
+      a.className = 'inline-flex items-center gap-1.5 bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/35 px-2.5 py-1 rounded-lg text-sky-200 transition';
+      const txt = document.createElement('span');
+      txt.setAttribute('dir', 'ltr');
+      txt.textContent = singleContact.display;
+      a.append(createSvgIcon('link', 'w-3.5 h-3.5'), txt);
       detailsEl.appendChild(a);
     } else {
       const sp = document.createElement('span');
@@ -1321,6 +1340,15 @@ async function renderReaderView(filePath, rawMarkdown, cfg) {
     }
   }
   document.getElementById('readerMetaCard').classList.remove('hidden');
+
+  if (window.SBContactActions) {
+    const contacts = window.SBContactActions.extractContactsFromMarkdown(rawMarkdown, meta);
+    window.SBContactActions.renderQuickActionsBar(
+      document.getElementById('dashQuickActions'),
+      contacts,
+      title
+    );
+  }
 
   let bodyToRender = body;
   if (meta?.title) {
@@ -2018,7 +2046,8 @@ async function runGeminiAnalyze() {
 2. כתוב Markdown נקי בעברית עם YAML Frontmatter (title, date, tags, source).
 3. השדה title יהיה משפט עברי קצר ותכליתי (עד 8 מילים).
 4. אם יש פרומפט ל-AI, עטוף אותו בבלוק קוד (\`\`\`) תחת כותרת "## הפרומפט".
-5. החזר אך ורק JSON תקין: {"folder":"...","filename":"slug.md","title":"...","markdown_content":"..."}`;
+5. אם התוכן הוא קבלה, חשבונית, אישור הזמנה, תעודת אחריות, תור או כרטיס ביקור — הוסף פרק בשם "## פרטי קשר ומידע שימושי" וכלול בו רק שדות שמופיעים בפועל, בשורות ברורות בפורמט: טלפון: ..., אימייל: ..., כתובת: ..., מספר קבלה/הזמנה/אסמכתא: ..., תוקף אחריות/מועד חשוב: YYYY-MM-DD.
+6. החזר אך ורק JSON תקין: {"folder":"...","filename":"slug.md","title":"...","markdown_content":"..."}`;
 
     const parts = [{ text: systemPrompt }];
     if (rawText || extractedLinkText) parts.push({ text: `קלט:\n${rawText}${extractedLinkText}` });

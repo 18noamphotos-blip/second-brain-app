@@ -233,6 +233,19 @@
       padding: 0 2px;
       border-radius: 3px;
     }
+
+    /* Clickable Phones & Emails (RTL-safe) */
+    .sb-contact-link {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      color: #7dd3fc;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .sb-contact-link:hover { color: #bae6fd; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col selection:bg-indigo-500/30 selection:text-indigo-100">
@@ -551,6 +564,9 @@
           <p id="readerPathBadge" class="text-[11px] font-mono text-slate-400 truncate pt-0.5" dir="ltr"></p>
         </div>
 
+        <!-- Auto-detected Contact & Quick Actions Bar -->
+        <div id="readerQuickActions" class="hidden"></div>
+
         <!-- Inline Markdown Editor Panel -->
         <div id="readerEditPanel" class="hidden space-y-3">
           <div class="flex items-center justify-between gap-2">
@@ -722,6 +738,7 @@
   </div>
 
   <script src="./fts-search.js"></script>
+  <script src="./contact-actions.js"></script>
   <script>
     // --- Constants ---
     const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
@@ -2135,7 +2152,13 @@
 6. כתוב את הקובץ בפורמט Markdown נקי בעברית, הכולל YAML Frontmatter בראשו (title, date, tags, source).
    - השדה title (גם ב-JSON וגם ב-YAML Frontmatter) חייב להיות משפט עברי קצר, טבעי ותכליתי בשורה אחת (עד 8 מילים) שמסביר מיד במבט ראשון מה יש בפתק — למשל: "פרומפט לתמונה שלי כמיני", "לינק לסגנונות של תמונות", "פתרון סנכרון שעון GTR עם סמסונג".
 7. בכל פעם שהתוכן כולל פרומפט (Prompt) ל-AI — בין אם הוקלד, הועתק או חולץ מצילום מסך — חובה לעטוף את נוסח הפרומפט המלא בתוך בלוק קוד מסומן בשלושה גרשיים הפוכים (\`\`\`) בשורות נפרדות תחת כותרת ברורה (למשל "## הפרומפט"), ולא כציטוט (>) או טקסט רגיל, כדי שיופיע עבורו כפתור העתקה אוטומטי בתצוגת הקריאה.
-8. החזר אך ורק אובייקט JSON תקין במבנה הבא:
+8. אם התוכן הוא קבלה, חשבונית, אישור הזמנה, תעודת אחריות, תור או כרטיס ביקור — הוסף פרק מובנה בשם "## פרטי קשר ומידע שימושי" וכלול בו רק שדות שמופיעים בפועל, בשורות ברורות בפורמט:
+   - טלפון: ...
+   - אימייל: ...
+   - כתובת: ...
+   - מספר קבלה: ... / מספר הזמנה: ... / אסמכתא: ...
+   - תוקף אחריות: YYYY-MM-DD (או מועד חשוב: YYYY-MM-DD)
+9. החזר אך ורק אובייקט JSON תקין במבנה הבא:
 {
   "folder": "folder-name",
   "is_new_folder": true,
@@ -3120,6 +3143,8 @@
       currentOpenFileSha = '';
       currentOpenFileRawMarkdown = '';
       currentOpenFileTitle = '';
+      const qaEl = document.getElementById('readerQuickActions');
+      if (qaEl) { qaEl.innerHTML = ''; qaEl.classList.add('hidden'); }
       readerEl.classList.add('hidden');
       document.getElementById('libraryListView').classList.remove('hidden');
       if (!fromPopstate && wasOpen) {
@@ -3525,6 +3550,7 @@
       }
 
       if (meta?.source) {
+        const singleContact = window.SBContactActions?.detectSingleContact(meta.source);
         if (/^https?:\/\//i.test(meta.source)) {
           const link = document.createElement('a');
           link.href = meta.source;
@@ -3536,6 +3562,16 @@
           txt.textContent = 'קישור מקור';
           link.appendChild(txt);
           link.appendChild(createSvgIcon('externalLink', 'w-3 h-3'));
+          detailsEl.appendChild(link);
+        } else if (singleContact) {
+          const link = document.createElement('a');
+          link.href = singleContact.href;
+          link.className = 'inline-flex items-center gap-1.5 bg-sky-950/60 hover:bg-sky-900/60 border border-sky-500/35 px-2.5 py-1 rounded-lg text-sky-200 transition';
+          link.appendChild(createSvgIcon('link', 'w-3.5 h-3.5'));
+          const txt = document.createElement('span');
+          txt.setAttribute('dir', 'ltr');
+          txt.textContent = singleContact.display;
+          link.appendChild(txt);
           detailsEl.appendChild(link);
         } else {
           const srcSpan = document.createElement('span');
@@ -3582,8 +3618,14 @@
       const doc = parser.parseFromString(renderedHtml, 'text/html');
 
       doc.body.querySelectorAll('a[href]').forEach((a) => {
-        a.setAttribute('target', '_blank');
-        a.setAttribute('rel', 'noopener noreferrer');
+        const href = (a.getAttribute('href') || '').trim();
+        if (/^https?:/i.test(href)) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          a.removeAttribute('target');
+          a.removeAttribute('rel');
+        }
       });
 
       // Mark relative images for authenticated GitHub Contents API loading
@@ -3609,6 +3651,16 @@
       }
 
       enhanceReaderCodeBlocks(contentEl);
+
+      if (window.SBContactActions) {
+        window.SBContactActions.linkifyContactsInContainer(contentEl);
+        const contacts = window.SBContactActions.extractContactsFromMarkdown(rawMarkdown, meta);
+        window.SBContactActions.renderQuickActionsBar(
+          document.getElementById('readerQuickActions'),
+          contacts,
+          currentOpenFileTitle
+        );
+      }
 
       // Fetch all private relative images asynchronously with Bearer Token
       await loadPrivateImages(contentEl, filePath, cfg);
@@ -3639,6 +3691,8 @@
       document.getElementById('readerPathBadge').textContent = filePath;
       document.getElementById('readerGithubLink').href = `https://github.com/${cfg.ghRepo}/blob/${encodeURIComponent(cfg.ghBranch)}/${encodeGithubPath(filePath)}`;
       document.getElementById('readerMeta').classList.add('hidden');
+      const qaResetEl = document.getElementById('readerQuickActions');
+      if (qaResetEl) { qaResetEl.innerHTML = ''; qaResetEl.classList.add('hidden'); }
       document.getElementById('readerContent').innerHTML = '';
       setBoxStatus('readerStatus', 'טוען קובץ מ-GitHub...', 'info');
       window.scrollTo({ top: 0, behavior: 'smooth' });

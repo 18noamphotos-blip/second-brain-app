@@ -43,6 +43,19 @@
       border-radius: 3px;
     }
 
+    /* Clickable Phones & Emails (RTL-safe) */
+    .sb-contact-link {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      color: #7dd3fc;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      font-weight: 500;
+      word-break: break-word;
+    }
+    .sb-contact-link:hover { color: #bae6fd; }
+
     /* Clean RTL Markdown Reader Styling */
     .markdown-body {
       direction: rtl;
@@ -530,6 +543,7 @@
             <div id="readerMetaDetails" class="flex flex-wrap items-center gap-2 text-xs text-slate-300"></div>
             <div id="readerTags" class="hidden flex flex-wrap gap-1.5 pt-0.5"></div>
           </div>
+          <div id="dashQuickActions" class="hidden"></div>
           <article id="readerContent" class="markdown-body pb-10"></article>
         </div>
 
@@ -817,6 +831,7 @@
   </div>
 
   <script src="./fts-search.js"></script>
+  <script src="./contact-actions.js"></script>
   <script src="./share-calendar.js"></script>
   <script src="./dashboard.js"></script>
 </body>

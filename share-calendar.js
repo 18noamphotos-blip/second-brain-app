@@ -150,6 +150,7 @@
   function markdownToPlainText(md) {
     return (md || '')
       .replace(/!\[[^\]]*\]\([^)]+\)/g, '')
+      .replace(/\[([^\]]+)\]\((?:tel|mailto):[^)]+\)/gi, '$1')
       .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '$1 ($2)')
       .replace(/^#{1,6}\s+/gm, '')
       .replace(/\*\*([^*]+)\*\*/g, '$1')
@@ -184,10 +185,26 @@
 
     const detailsParts = [];
     if (plainBody) detailsParts.push(plainBody);
+    let eventDateParam = '';
+    if (window.SBContactActions) {
+      const contacts = window.SBContactActions.extractContactsFromMarkdown(raw, meta);
+      const contactLines = [];
+      for (const p of contacts.phones) contactLines.push(`טלפון: ${p.display}`);
+      for (const em of contacts.emails) contactLines.push(`אימייל: ${em.display}`);
+      if (contactLines.length > 0 && !plainBody.includes(contacts.phones[0]?.display || '___NO_MATCH___')) {
+        detailsParts.push(`פרטי קשר:\n${contactLines.join('\n')}`);
+      } else if (contactLines.length > 0) {
+        detailsParts.push(`פרטי קשר מהירים:\n${contactLines.join('\n')}`);
+      }
+      const evDate = window.SBContactActions.extractCalendarEventDate(raw, meta);
+      if (evDate) {
+        eventDateParam = `&dates=${evDate.startYmd}/${evDate.endYmd}`;
+      }
+    }
     if (meta.source) detailsParts.push(`מקור: ${meta.source}`);
     detailsParts.push(`נפתח מתוך המוח השני:\n${DASHBOARD_URL}`);
 
-    const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}&details=${encodeURIComponent(detailsParts.join('\n\n'))}`;
+    const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(title)}${eventDateParam}&details=${encodeURIComponent(detailsParts.join('\n\n'))}`;
     window.open(url, '_blank', 'noopener,noreferrer');
   }
 
@@ -268,9 +285,21 @@
       const parser = new DOMParser();
       const doc = parser.parseFromString(rendered, 'text/html');
       doc.body.querySelectorAll('a[href]').forEach((a) => {
-        a.setAttribute('target', '_blank');
-        a.setAttribute('rel', 'noopener noreferrer');
+        const href = (a.getAttribute('href') || '').trim();
+        if (/^https?:/i.test(href)) {
+          a.setAttribute('target', '_blank');
+          a.setAttribute('rel', 'noopener noreferrer');
+        } else {
+          a.removeAttribute('target');
+          a.removeAttribute('rel');
+        }
       });
+      if (window.SBContactActions) {
+        window.SBContactActions.linkifyContactsInContainer(doc.body);
+      }
+      const contacts = window.SBContactActions
+        ? window.SBContactActions.extractContactsFromMarkdown(item.rawMarkdown, meta)
+        : null;
 
       const imgs = Array.from(doc.body.querySelectorAll('img'));
       for (let j = 0; j < imgs.length; j++) {
@@ -301,6 +330,7 @@
         date: meta.date || '',
         source: meta.source || '',
         tags: meta.tags || [],
+        contacts,
         bodyPlain: markdownToPlainText(cleanBody),
         bodyHtml: doc.body.innerHTML
       });
@@ -332,6 +362,9 @@
       const tagsHtml = n.tags.length > 0
         ? `<div class="tags">${n.tags.map((t) => `<span class="tag">#${escapeHtml(t)}</span>`).join('')}</div>`
         : '';
+      const quickActionsHtml = (window.SBContactActions && n.contacts)
+        ? window.SBContactActions.buildSharedQuickActionsHtml(n.contacts, n.title)
+        : '';
 
       return `<article id="${n.id}" class="note-card">
         <header class="note-header">
@@ -339,6 +372,7 @@
           ${metaBadges.length ? `<div class="meta-row">${metaBadges.join('')}</div>` : ''}
           ${tagsHtml}
         </header>
+        ${quickActionsHtml}
         <div class="markdown-body">${n.bodyHtml}</div>
       </article>`;
     }).join('\n');
@@ -493,11 +527,91 @@
     .markdown-body table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
     .markdown-body th, .markdown-body td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: right; }
     .markdown-body th { background: #f1f5f9; font-weight: 700; }
+    .sb-contact-link {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      color: #0369a1;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+      font-weight: 600;
+    }
+    .shared-quick-actions {
+      background: #f0f9ff;
+      border: 1px solid #bae6fd;
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin-bottom: 18px;
+    }
+    .qa-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .qa-title { font-size: 13px; font-weight: 700; color: #0c4a6e; }
+    .qa-vcard {
+      font-size: 12px;
+      font-weight: 600;
+      color: #3730a3;
+      background: #eef2ff;
+      border: 1px solid #c7d2fe;
+      border-radius: 8px;
+      padding: 4px 10px;
+      text-decoration: none;
+    }
+    .qa-vcard:hover { background: #e0e7ff; }
+    .qa-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+    .qa-group {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+    .qa-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      text-decoration: none;
+      font-weight: 600;
+      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 12.5px;
+    }
+    .qa-phone { color: #0369a1; background: #e0f2fe; unicode-bidi: isolate; }
+    .qa-wa { color: #047857; background: #d1fae5; }
+    .qa-mail { color: #4338ca; background: #eef2ff; unicode-bidi: isolate; }
+    .qa-map { color: #b45309; background: #fef3c7; }
+    .qa-waze { color: #0e7490; background: #cffafe; }
+    .qa-addr { font-size: 12.5px; color: #1e293b; }
+    .qa-ref-label { font-size: 12px; color: #475569; }
+    .qa-ref { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12.5px; font-weight: 700; color: #6d28d9; unicode-bidi: isolate; }
+    .qa-copy {
+      background: #f1f5f9;
+      color: #334155;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 2px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .qa-copy:hover { background: #e2e8f0; }
+    .qa-copy.ok { background: #059669; border-color: #10b981; color: #fff; }
     .doc-footer { text-align: center; font-size: 12px; color: #94a3b8; margin-top: 28px; }
     @media print {
       body { background: #fff; padding: 0; }
       .note-card { box-shadow: none; border: 1px solid #cbd5e1; }
-      .copy-btn { display: none !important; }
+      .shared-quick-actions { background: #f8fafc; border: 1px solid #cbd5e1; }
+      .copy-btn, .no-print { display: none !important; }
     }
   </style>
 </head>
@@ -535,6 +649,18 @@
       pre.parentNode.insertBefore(wrap, pre);
       wrap.appendChild(btn);
       wrap.appendChild(pre);
+    });
+    document.querySelectorAll('.qa-copy').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var val = btn.getAttribute('data-copy-val') || '';
+        if (val && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).then(function () {
+            btn.textContent = 'הועתק!';
+            btn.classList.add('ok');
+            setTimeout(function () { btn.textContent = 'העתק'; btn.classList.remove('ok'); }, 2000);
+          });
+        }
+      });
     });
   <\/script>
 </body>
