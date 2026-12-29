@@ -10,13 +10,13 @@
   <title>המוח השני — שומר הידע ל-GitHub</title>
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" type="image/svg+xml" href="./app-icon.svg" />
-  <link rel="apple-touch-icon" href="./app-icon.svg" />
+  <link rel="apple-touch-icon" href="./app-icon-192.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/dompurify/dist/purify.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js" integrity="sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.2/dist/purify.min.js" integrity="sha384-Zde7GXYEqivtf6MDEdlJYlSvFw8HvMuFNe97MxA/ZaALvsMNSB/+vUheqcIZyTlL" crossorigin="anonymous"></script>
   <style>
     :root {
       --header-height: 56px;
@@ -353,7 +353,7 @@
               <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
             </svg>
             <span class="truncate">תמונה</span>
-            <input id="imageInput" type="file" accept="image/*" class="hidden" onchange="handleImageSelect(event)" />
+            <input id="imageInput" type="file" accept="image/*" aria-label="בחירת תמונה להעלאה" class="hidden" onchange="handleImageSelect(event)" />
           </label>
 
           <button id="recordBtn" type="button" onclick="toggleRecording()"
@@ -475,7 +475,7 @@
               <span class="pointer-events-none absolute inset-y-0 right-3 flex items-center text-slate-400">
                 <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
               </span>
-              <input id="librarySearch" type="text" placeholder="חיפוש בכותרת, תגיות ותוכן הפתקים..."
+              <input id="librarySearch" type="text" aria-label="חיפוש בכותרת, תגיות ותוכן הפתקים" placeholder="חיפוש בכותרת, תגיות ותוכן הפתקים..."
                 oninput="renderLibraryList()"
                 class="w-full bg-slate-900 border border-slate-700/90 rounded-xl pr-9 pl-9 py-2.5 text-sm text-slate-100 placeholder-slate-400 focus:outline-none focus:border-indigo-500" />
               <button id="clearSearchBtn" type="button" onclick="clearLibrarySearch()" aria-label="נקה חיפוש" title="נקה חיפוש"
@@ -737,43 +737,42 @@
     <span>לחץ שוב על חזור כדי לצאת</span>
   </div>
 
+  <script src="./core-utils.js"></script>
   <script src="./fts-search.js"></script>
   <script src="./contact-actions.js"></script>
   <script>
-    // --- Constants ---
-    const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-    const DEPRECATED_GEMINI_MODELS = new Set([
-      'gemini-2.5-flash',
-      'gemini-2.5-pro',
-      'gemini-3.1-flash-lite-preview',
-      'gemini-3-pro-preview',
-      'gemini-2.5-flash-preview-05-20',
-      'gemini-2.5-flash-preview-09-2025',
-      'gemini-2.5-flash-lite-preview-09-2025'
-    ]);
-    const STATIC_FALLBACK_GEMINI_MODELS = [
-      'gemini-3.5-flash-lite',
-      'gemini-2.5-flash-lite',
-      'gemini-3.8-flash',
-      'gemini-3.6-flash',
-      'gemini-3.1-flash-lite'
-    ];
-    const MAX_FALLBACK_MODELS = 4;
+    // --- Shared Core Utilities (from core-utils.js) ---
+    const {
+      DEFAULT_GEMINI_MODEL,
+      DEPRECATED_GEMINI_MODELS,
+      STATIC_FALLBACK_GEMINI_MODELS,
+      MAX_IMAGE_DIMENSION,
+      IMAGE_JPEG_QUALITY,
+      isDeprecatedGeminiModel,
+      getConfig,
+      utf8ToBase64,
+      base64ToUint8Array,
+      base64ToUtf8,
+      encodeGithubPath,
+      resolveRepoRelativePath,
+      getMimeTypeFromPath,
+      stripQuotes,
+      parseFrontmatter,
+      extractNoteMetadata,
+      getFallbackDisplayName,
+      detectNoteContentType,
+      readFileAsDataUrl,
+      compressImageFile,
+      setBoxStatus
+    } = window.SBCoreUtils;
 
-    function isDeprecatedGeminiModel(modelId) {
-      const id = (modelId || '').trim().replace(/^models\//, '').toLowerCase();
-      if (!id) return true;
-      if (DEPRECATED_GEMINI_MODELS.has(id)) return true;
-      if (/^gemini-(?:1\.0|1\.5|2\.0)-/i.test(id)) return true;
-      return false;
-    }
+    // --- Constants ---
+    const MAX_FALLBACK_MODELS = 4;
     const SHARE_CACHE_NAME = 'second-brain-share-v1';
     const SHARE_DATA_KEY = '/second-brain-app/_share-cache/data.json';
     const SHARE_IMAGE_KEY = '/second-brain-app/_share-cache/image';
     const NOTE_META_CACHE_KEY = 'sb_note_meta_cache';
     const META_HYDRATION_CONCURRENCY = 5;
-    const MAX_IMAGE_DIMENSION = 1600;
-    const IMAGE_JPEG_QUALITY = 0.82;
 
     // --- Inline Lucide SVG Helpers (100% Offline PWA Reliable) ---
     const SVG_PATHS = {
@@ -1235,27 +1234,7 @@
       }
     }
 
-    // --- Config Helpers (Exact localStorage keys preserved) ---
-    function getConfig() {
-      const storedModel = (localStorage.getItem('sb_gemini_model') || '').trim().replace(/^models\//, '');
-      let geminiModel = storedModel;
-      if (!geminiModel || isDeprecatedGeminiModel(geminiModel)) {
-        geminiModel = DEFAULT_GEMINI_MODEL;
-        try {
-          localStorage.setItem('sb_gemini_model', geminiModel);
-        } catch {
-          // Ignore storage errors
-        }
-      }
-      return {
-        geminiKey: localStorage.getItem('sb_gemini_key') || '',
-        geminiModel,
-        ghToken: localStorage.getItem('sb_gh_token') || '',
-        ghRepo: localStorage.getItem('sb_gh_repo') || '',
-        ghBranch: localStorage.getItem('sb_gh_branch') || 'main'
-      };
-    }
-
+    // --- Config Helpers (shared via core-utils.js) ---
     function ensureSelectOption(selectEl, value, label = '') {
       if (!selectEl || !value) return;
       const exists = Array.from(selectEl.options).some((opt) => opt.value === value);
@@ -1656,89 +1635,6 @@
       return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
     }
 
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = () => reject(new Error('שגיאה בקריאת קובץ התמונה'));
-        reader.readAsDataURL(file);
-      });
-    }
-
-    async function compressImageFile(file) {
-      const origType = file.type || 'image/png';
-      const origSize = file.size || 0;
-
-      // Skip canvas compression for SVG or GIF
-      if (origType === 'image/svg+xml' || origType === 'image/gif') {
-        const dataUrl = await readFileAsDataUrl(file);
-        const base64 = dataUrl.split(',')[1];
-        const ext = origType === 'image/svg+xml' ? 'svg' : 'gif';
-        return { dataUrl, base64, mimeType: origType, ext, originalSize: origSize, compressedSize: origSize };
-      }
-
-      try {
-        const objectUrl = URL.createObjectURL(file);
-        try {
-          const img = await new Promise((resolve, reject) => {
-            const el = new Image();
-            el.onload = () => resolve(el);
-            el.onerror = () => reject(new Error('Image decode failed'));
-            el.src = objectUrl;
-          });
-
-          let targetW = img.naturalWidth || img.width;
-          let targetH = img.naturalHeight || img.height;
-
-          if (targetW > MAX_IMAGE_DIMENSION || targetH > MAX_IMAGE_DIMENSION) {
-            if (targetW >= targetH) {
-              targetH = Math.round((targetH * MAX_IMAGE_DIMENSION) / targetW);
-              targetW = MAX_IMAGE_DIMENSION;
-            } else {
-              targetW = Math.round((targetW * MAX_IMAGE_DIMENSION) / targetH);
-              targetH = MAX_IMAGE_DIMENSION;
-            }
-          }
-
-          const canvas = document.createElement('canvas');
-          canvas.width = Math.max(1, targetW);
-          canvas.height = Math.max(1, targetH);
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#0f172a';
-          ctx.fillRect(0, 0, canvas.width, canvas.height);
-          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-          const compressedDataUrl = canvas.toDataURL('image/jpeg', IMAGE_JPEG_QUALITY);
-          const compressedBase64 = compressedDataUrl.split(',')[1];
-          const compressedSize = Math.round((compressedBase64.length * 3) / 4);
-
-          const wasResized = targetW < (img.naturalWidth || targetW) || targetH < (img.naturalHeight || targetH);
-          if (!wasResized && origSize > 0 && compressedSize >= origSize) {
-            const origDataUrl = await readFileAsDataUrl(file);
-            const origBase64 = origDataUrl.split(',')[1];
-            const ext = origType.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') || 'png';
-            return { dataUrl: origDataUrl, base64: origBase64, mimeType: origType, ext, originalSize: origSize, compressedSize: origSize };
-          }
-
-          return {
-            dataUrl: compressedDataUrl,
-            base64: compressedBase64,
-            mimeType: 'image/jpeg',
-            ext: 'jpg',
-            originalSize: origSize,
-            compressedSize
-          };
-        } finally {
-          URL.revokeObjectURL(objectUrl);
-        }
-      } catch {
-        const dataUrl = await readFileAsDataUrl(file);
-        const base64 = dataUrl.split(',')[1];
-        const ext = origType.split('/')[1]?.replace('jpeg', 'jpg').replace('svg+xml', 'svg') || 'png';
-        return { dataUrl, base64, mimeType: origType, ext, originalSize: origSize, compressedSize: origSize };
-      }
-    }
-
     function handleImageSelect(e) {
       const file = e.target.files?.[0];
       if (file) loadImageFile(file);
@@ -1869,103 +1765,6 @@
 
     function hideStatus() {
       document.getElementById('statusBox').classList.add('hidden');
-    }
-
-    function setBoxStatus(elementId, msg, type = 'info') {
-      const box = document.getElementById(elementId);
-      if (!box) return;
-      if (!msg) {
-        box.classList.add('hidden');
-        return;
-      }
-      box.classList.remove(
-        'hidden',
-        'bg-slate-900', 'border-slate-700', 'text-slate-200',
-        'bg-red-950/60', 'border-red-500/40', 'text-red-200',
-        'bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200'
-      );
-      if (type === 'error') {
-        box.classList.add('bg-red-950/60', 'border-red-500/40', 'text-red-200');
-      } else if (type === 'success') {
-        box.classList.add('bg-emerald-950/60', 'border-emerald-500/40', 'text-emerald-200');
-      } else {
-        box.classList.add('bg-slate-900', 'border-slate-700', 'text-slate-200');
-      }
-      box.textContent = msg;
-    }
-
-    // --- Encoding & Path Helpers ---
-    function utf8ToBase64(str) {
-      const bytes = new TextEncoder().encode(str);
-      let binary = '';
-      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
-      return btoa(binary);
-    }
-
-    function base64ToUint8Array(base64) {
-      const clean = (base64 || '').replace(/\s+/g, '');
-      const binary = atob(clean);
-      const bytes = new Uint8Array(binary.length);
-      for (let i = 0; i < binary.length; i++) {
-        bytes[i] = binary.charCodeAt(i);
-      }
-      return bytes;
-    }
-
-    function base64ToUtf8(base64) {
-      const bytes = base64ToUint8Array(base64);
-      return new TextDecoder('utf-8').decode(bytes);
-    }
-
-    function encodeGithubPath(path) {
-      return path
-        .split('/')
-        .map((segment) => encodeURIComponent(segment))
-        .join('/');
-    }
-
-    function resolveRepoRelativePath(mdFilePath, rawSrc) {
-      const cleanSrc = (rawSrc || '').split('#')[0].split('?')[0].trim();
-      let decodedSrc = cleanSrc;
-      try {
-        decodedSrc = decodeURIComponent(cleanSrc);
-      } catch {
-        decodedSrc = cleanSrc;
-      }
-
-      if (decodedSrc.startsWith('/')) {
-        return decodedSrc.replace(/^\/+/, '');
-      }
-
-      const baseSegments = mdFilePath.split('/').slice(0, -1);
-      const relSegments = decodedSrc.split('/');
-      const resolved = [...baseSegments];
-
-      for (const seg of relSegments) {
-        if (!seg || seg === '.') continue;
-        if (seg === '..') {
-          if (resolved.length > 0) resolved.pop();
-        } else {
-          resolved.push(seg);
-        }
-      }
-      return resolved.join('/');
-    }
-
-    function getMimeTypeFromPath(path) {
-      const ext = (path.split('.').pop() || '').toLowerCase();
-      const map = {
-        png: 'image/png',
-        jpg: 'image/jpeg',
-        jpeg: 'image/jpeg',
-        gif: 'image/gif',
-        webp: 'image/webp',
-        svg: 'image/svg+xml',
-        bmp: 'image/bmp',
-        avif: 'image/avif',
-        ico: 'image/x-icon'
-      };
-      return map[ext] || 'image/png';
     }
 
     // --- Smart localStorage Metadata Cache (Keyed by repo:branch:path, validated by SHA) ---
@@ -2460,62 +2259,6 @@
     }
 
     // ==================== MY LIBRARY (COMPACT ACCORDION TREE + SMART CACHE) ====================
-
-    function extractNoteMetadata(rawMarkdown) {
-      const { meta, body } = parseFrontmatter(rawMarkdown || '');
-      let title = (meta?.title || '').trim();
-
-      if (!title && body) {
-        const h1Match = body.match(/^\s*#\s+(.+?)\s*$/m);
-        if (h1Match) {
-          title = h1Match[1].replace(/\*\*|__/g, '').trim();
-        }
-      }
-
-      const tags = Array.isArray(meta?.tags) ? meta.tags : [];
-      const source = (meta?.source || '').trim();
-      const date = (meta?.date || '').trim();
-      const hasPrompt =
-        /prompt|פרומפט/i.test(`${title} ${source} ${tags.join(' ')}`) ||
-        /##\s*.*(?:פרומפט|prompt)/i.test(body || '');
-      const hasImage = /!\[[^\]]*\]\([^)]+\)/.test(body || '');
-
-      return {
-        title,
-        date,
-        source,
-        tags,
-        hasFrontmatter: Boolean(meta),
-        hasPrompt,
-        hasImage
-      };
-    }
-
-    function detectNoteContentType(file) {
-      const meta = file.meta || {};
-      const source = (meta.source || '').toLowerCase();
-      const title = (meta.title || '').toLowerCase();
-      const tagsStr = (meta.tags || []).join(' ').toLowerCase();
-      const name = (file.name || '').toLowerCase();
-
-      if (meta.hasPrompt || /prompt|פרומפט/i.test(`${title} ${name} ${tagsStr}`)) {
-        return { icon: 'sparkles', colorClass: 'text-violet-400', label: 'פרומפט' };
-      }
-      if (/voice|audio|הקלט/i.test(source)) {
-        return { icon: 'mic', colorClass: 'text-amber-400', label: 'הקלטה' };
-      }
-      if (/^https?:\/\//i.test(source) || /לינק|קישור/i.test(title)) {
-        return { icon: 'link', colorClass: 'text-emerald-400', label: 'קישור' };
-      }
-      if (/image|photo|screenshot|תמונה|צילום/i.test(source) || meta.hasImage) {
-        return { icon: 'image', colorClass: 'text-sky-400', label: 'תמונה' };
-      }
-      return { icon: 'fileText', colorClass: 'text-slate-400', label: 'פתק' };
-    }
-
-    function getFallbackDisplayName(file) {
-      return file.name.replace(/\.md$/i, '').replace(/[-_]+/g, ' ');
-    }
 
     function shouldHideFileInLibrary(file) {
       if (file.folder === '(ראשי)' && file.name.toLowerCase() === 'readme.md') {
@@ -3016,84 +2759,7 @@
       updateToggleAllLabel();
     }
 
-    // --- YAML Frontmatter Parser ---
-    function stripQuotes(str) {
-      const s = (str || '').trim();
-      if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
-        return s.slice(1, -1).trim();
-      }
-      return s;
-    }
-
-    function parseFrontmatter(rawMarkdown) {
-      const cleaned = (rawMarkdown || '').replace(/^\uFEFF/, '');
-      const match = cleaned.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/);
-      if (!match) {
-        return { meta: null, body: cleaned };
-      }
-
-      const yamlText = match[1];
-      const body = cleaned.slice(match[0].length);
-      const meta = { title: '', date: '', source: '', tags: [] };
-
-      const lines = yamlText.split(/\r?\n/);
-      let inTagsList = false;
-
-      for (const rawLine of lines) {
-        const trimmed = rawLine.trim();
-        if (!trimmed || trimmed.startsWith('#')) continue;
-
-        if (inTagsList) {
-          const itemMatch = trimmed.match(/^-\s+(.+)$/);
-          if (itemMatch) {
-            const val = stripQuotes(itemMatch[1]);
-            if (val) meta.tags.push(val);
-            continue;
-          } else {
-            inTagsList = false;
-          }
-        }
-
-        const kvMatch = trimmed.match(/^([A-Za-z0-9_-]+)\s*:\s*(.*)$/);
-        if (!kvMatch) continue;
-
-        const key = kvMatch[1].toLowerCase();
-        const rawVal = kvMatch[2].trim();
-
-        if (key === 'title') {
-          meta.title = stripQuotes(rawVal);
-        } else if (key === 'date' || key === 'created') {
-          if (!meta.date) meta.date = stripQuotes(rawVal);
-        } else if (key === 'source' || key === 'url') {
-          if (!meta.source) meta.source = stripQuotes(rawVal);
-        } else if (key === 'tags') {
-          if (!rawVal) {
-            inTagsList = true;
-          } else if (rawVal.startsWith('[') && rawVal.endsWith(']')) {
-            const inner = rawVal.slice(1, -1).trim();
-            if (inner) {
-              meta.tags.push(
-                ...inner
-                  .split(',')
-                  .map((t) => stripQuotes(t))
-                  .filter(Boolean)
-              );
-            }
-          } else {
-            const items = rawVal
-              .split(',')
-              .map((t) => stripQuotes(t))
-              .filter(Boolean);
-            meta.tags.push(...items);
-          }
-        }
-      }
-
-      const hasAnyMeta = Boolean(meta.title || meta.date || meta.source || meta.tags.length > 0);
-      return { meta: hasAnyMeta ? meta : null, body };
-    }
-
-    // --- Reader, Editor & Delete Flows ---
+    // --- Reader, Editor & Delete Flows (YAML parser shared via core-utils.js) ---
     function revokeActiveReaderBlobUrls() {
       for (const url of activeReaderBlobUrls) {
         try { URL.revokeObjectURL(url); } catch {}

@@ -1,4 +1,4 @@
-const APP_CACHE = 'second-brain-app-v10';
+const APP_CACHE = 'second-brain-app-v11';
 const SHARE_CACHE = 'second-brain-share-v1';
 const BASE_PATH = '/second-brain-app/';
 const SHARE_TARGET_PATH = '/second-brain-app/share-target';
@@ -10,11 +10,14 @@ const APP_SHELL_ASSETS = [
   `${BASE_PATH}index.html`,
   `${BASE_PATH}dashboard.html`,
   `${BASE_PATH}dashboard.js`,
+  `${BASE_PATH}core-utils.js`,
   `${BASE_PATH}fts-search.js`,
   `${BASE_PATH}contact-actions.js`,
   `${BASE_PATH}share-calendar.js`,
   `${BASE_PATH}manifest.json`,
-  `${BASE_PATH}app-icon.svg`
+  `${BASE_PATH}app-icon.svg`,
+  `${BASE_PATH}app-icon-192.png`,
+  `${BASE_PATH}app-icon-512.png`
 ];
 
 self.addEventListener('install', (event) => {
