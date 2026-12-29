@@ -230,6 +230,35 @@ test('contact-actions: phone/email parsing, false positives, vCard & XSS', () =>
   assert.ok(!shared.includes('<script>') && shared.includes('&lt;script&gt;x&lt;/script&gt;'));
 });
 
+test('contact-actions: inline backtick contact extraction, code exclusion & computed warranty expiry', () => {
+  const receiptMd = `---
+title: "חשבונית ופרטי אחריות לדוגמה"
+date: 2026-12-29
+source: "חשבונית חנות מס' 100200"
+---
+- **תאריך רכישה:** 28/12/2026
+- **מספר חשבונית:** 100200
+- **משך האחריות:** 12 חודשים (שנה אחת)
+- **טלפון ליצירת קשר ושירות:** \`03-5551234\`
+- **אימייל:** \`support@shop.example\`
+- קוד שאסור לחלץ: \`const port = 050-9999999\`
+\`\`\`
+050-8888888
+\`\`\`
+`;
+  const ex = CA.extractContactsFromMarkdown(receiptMd, { source: "חשבונית חנות מס' 100200" });
+  assert.equal(ex.phones.length, 1);
+  assert.equal(ex.phones[0].telHref, 'tel:+97235551234');
+  assert.equal(ex.emails.length, 1);
+  assert.equal(ex.emails[0].mailtoHref, 'mailto:support@shop.example');
+  assert.ok(!ex.phones.some((p) => p.display.includes('9999999') || p.display.includes('8888888')));
+
+  const exp = CA.extractCalendarEventDate(receiptMd);
+  assert.ok(exp, 'Expected computed warranty expiry date');
+  assert.equal(exp.startYmd, '20271228');
+  assert.equal(exp.endYmd, '20271229');
+});
+
 // --- 5. share-calendar.js, SW, Manifest, SRI, RTL/A11y & Security ---
 test('share-calendar: tel:/mailto: plain-text cleanup', () => {
   assert.ok(read('share-calendar.js').includes('(?:tel|mailto):'));

@@ -72,7 +72,9 @@
     let text = (rawMarkdown || '').replace(/^\uFEFF/, '');
     text = text.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '');
     text = text.replace(/`{3}[\s\S]*?`{3}/g, ' ');
-    text = text.replace(/`[^`\n]+`/g, ' ');
+    text = text.replace(/`([^`\n]+)`/g, (full, inner) => {
+      return detectSingleContact(inner) ? ` ${inner.trim()} ` : ' ';
+    });
     text = text.replace(/!\[[^\]]*\]\([^)]+\)/g, ' ');
     return text;
   }
@@ -346,6 +348,26 @@
       }
     });
 
+    // 1b. Promote standalone inline <code> containing ONLY a phone/email (outside <pre>/<a>) to clickable contact links
+    const inlineCodes = Array.from(containerEl.querySelectorAll('code'));
+    for (const codeEl of inlineCodes) {
+      if (codeEl.closest && (codeEl.closest('pre') || codeEl.closest('a'))) continue;
+      if (codeEl.children && codeEl.children.length > 0) continue;
+      const rawTxt = (codeEl.textContent || '').trim();
+      const single = detectSingleContact(rawTxt);
+      if (!single) continue;
+      const a = doc.createElement('a');
+      a.setAttribute('href', single.href);
+      a.setAttribute('dir', 'ltr');
+      a.setAttribute('class', 'sb-contact-link');
+      a.setAttribute('data-contact-type', single.type);
+      a.setAttribute('title', single.type === 'phone' ? `חייג אל ${single.display}` : `שלח מייל אל ${single.display}`);
+      a.textContent = rawTxt;
+      if (codeEl.parentNode) {
+        codeEl.parentNode.replaceChild(a, codeEl);
+      }
+    }
+
     // 2. Walk text nodes safely (collect first before mutating DOM)
     const nodesToProcess = [];
     const nodeFilter = typeof NodeFilter !== 'undefined' ? NodeFilter.SHOW_TEXT : 4;
@@ -565,6 +587,39 @@
       otherFuture.sort((a, b) => a.startYmd.localeCompare(b.startYmd));
       return otherFuture[0];
     }
+
+    // Fallback: compute warranty expiry from purchase date + warranty duration
+    const PURCHASE_RE = /(?:תאריך\s*(?:רכישה|קנייה|קניה|חשבונית|קבלה)|נרכש\s*בתאריך|purchase\s*date)/i;
+    const DURATION_RE = /(?:משך\s*(?:ה)?אחריות|תקופת\s*(?:ה)?אחריות|אחריות\s*ל|warranty\s*(?:period|duration))/i;
+
+    let purchaseDate = null;
+    let durationMonths = 0;
+
+    for (const line of lines) {
+      if (!purchaseDate && PURCHASE_RE.test(line)) {
+        const ds = findDatesInLine(line);
+        if (ds.length > 0) purchaseDate = ds[0];
+      }
+      if (durationMonths === 0 && DURATION_RE.test(line)) {
+        const moMatch = line.match(/(\d{1,3})\s*(?:חודשים|חודש|months?)/i);
+        const yrMatch = line.match(/(\d{1,2})\s*(?:שנים|שנה|years?)/i);
+        if (moMatch) durationMonths = parseInt(moMatch[1], 10);
+        else if (yrMatch) durationMonths = parseInt(yrMatch[1], 10) * 12;
+        else if (/שנתיים/i.test(line)) durationMonths = 24;
+        else if (/(?:שנה\s*אחת|שנת\s*אחריות)/i.test(line)) durationMonths = 12;
+      }
+    }
+
+    if (purchaseDate && durationMonths > 0) {
+      const exp = new Date(Date.UTC(purchaseDate.y, purchaseDate.mo - 1 + durationMonths, purchaseDate.d));
+      const expY = exp.getUTCFullYear();
+      const expM = exp.getUTCMonth() + 1;
+      const expD = exp.getUTCDate();
+      if (formatYmd(expY, expM, expD) >= todayYmd) {
+        return buildDateResult(expY, expM, expD, 'תפוגת אחריות מחושבת');
+      }
+    }
+
     return null;
   }
 
